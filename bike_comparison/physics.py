@@ -412,7 +412,8 @@ def estimate_draft_efficiency(
         dict with ``avg_draft_watts`` (time-weighted mean effective draft, W)
         and ``aero_reduction_pct`` (total effective-draft energy divided by
         total solo aero-drag energy, as a percentage), or ``None`` when speed or
-        power data is unavailable.
+        power data is unavailable. ``draft_watts`` contains the per-sample
+        estimates aligned to the input telemetry, with NaN for missing samples.
     """
     if 'time_sec' in telemetry.columns:
         time_sec = telemetry['time_sec'].to_numpy(dtype=float)
@@ -497,9 +498,12 @@ def estimate_draft_efficiency(
     aero_reduction_pct = (100.0 * total_draft_energy / total_aero_energy
                           if total_aero_energy > 0 else None)
 
+    aligned_draft_watts = np.full(len(valid), np.nan)
+    aligned_draft_watts[valid] = draft_watts
     return {
         'avg_draft_watts': avg_draft_watts,
         'aero_reduction_pct': aero_reduction_pct,
+        'draft_watts': aligned_draft_watts,
     }
 
 

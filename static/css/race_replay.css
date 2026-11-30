@@ -597,6 +597,7 @@ h1 .header-icon {
     border-color: #90caf9;
 }
 .col-power1m { width: 80px; font-family: monospace; color: #90caf9; }
+.col-draft { width: 80px; font-family: monospace; }
 .col-np { width: 80px; font-family: monospace; color: #a5d6a7; }
 .col-weight { width: 55px; font-family: monospace; }
 

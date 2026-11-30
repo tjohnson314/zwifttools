@@ -531,6 +531,8 @@ function initRaceData(data) {
             altitude_m: r.altitude_m.length ? toF64(r.altitude_m) : null,
             speed_kmh: r.speed_kmh.length ? toF64(r.speed_kmh) : null,
             power_watts: r.power_watts.length ? toF64(r.power_watts) : null,
+            draft_watts: !data.no_drafting && r.efficiency?.draft_watts?.length
+                ? toF64(r.efficiency.draft_watts) : null,
             hr_bpm: r.hr_bpm.length ? toF64(r.hr_bpm) : null,
             lat: r.lat && r.lat.length ? toF64(r.lat) : null,
             lng: r.lng && r.lng.length ? toF64(r.lng) : null,
@@ -823,6 +825,7 @@ function getRiderPositions(t) {
             distance_km: dist,
             speed_kmh: noData ? NaN : (rl.speed_kmh ? interpolate(rl.time_sec, rl.speed_kmh, sampleTime, idx) : 0),
             power_watts: noData ? NaN : (rl.power_watts ? stepInterpolate(rl.time_sec, rl.power_watts, sampleTime, idx) : 0),
+            draft_watts: noData || !rl.draft_watts ? NaN : stepInterpolate(rl.time_sec, rl.draft_watts, sampleTime, idx),
             hr_bpm: noData ? NaN : (rl.hr_bpm ? interpolate(rl.time_sec, rl.hr_bpm, sampleTime, idx) : 0),
             altitude_m: noData ? NaN : (rl.altitude_m ? interpolate(rl.time_sec, rl.altitude_m, sampleTime, idx) : 0),
             lat: noData ? NaN : (rl.lat ? interpolate(rl.time_sec, rl.lat, sampleTime, idx) : NaN),
@@ -1055,6 +1058,12 @@ function updateRiderTable(positions) {
                 vb = get1MinPower(b.rank, Math.round(currentTime));
                 if (showWkg) { va = a.weight_kg ? va / a.weight_kg : 0; vb = b.weight_kg ? vb / b.weight_kg : 0; }
                 break;
+            case 'draft':
+                va = showWkg && a.weight_kg ? a.draft_watts / a.weight_kg : a.draft_watts;
+                vb = showWkg && b.weight_kg ? b.draft_watts / b.weight_kg : b.draft_watts;
+                if (!Number.isFinite(va)) return Number.isFinite(vb) ? 1 : 0;
+                if (!Number.isFinite(vb)) return -1;
+                break;
             case 'np':
                 va = getNormalizedPower(a.rank, Math.round(currentTime));
                 vb = getNormalizedPower(b.rank, Math.round(currentTime));
@@ -1103,6 +1112,7 @@ function updateRiderTable(positions) {
         // Display values — show '—' when no data available
         const nd = p.no_data;
         const pwrStr = nd ? '—' : formatPower(p.power_watts, p.weight_kg);
+        const draftStr = nd || !Number.isFinite(p.draft_watts) ? '—' : formatPower(p.draft_watts, p.weight_kg);
         const pwr1mStr = nd || isNaN(power1m) ? '—' : formatPower(power1m, p.weight_kg);
         const npStr = nd || isNaN(np) ? '—' : formatPower(np, p.weight_kg);
         const hrStr = nd || isNaN(p.hr_bpm) ? '—' : Math.round(p.hr_bpm);
@@ -1115,6 +1125,7 @@ function updateRiderTable(positions) {
             <td class="col-name">${p.activity_id ? `<a href="https://www.zwift.com/activity/${p.activity_id}" target="_blank" rel="noopener" title="View on Zwift" onclick="event.stopPropagation()"><img src="/static/img/zwift.ico" alt="Zwift" class="zwift-activity-icon"></a> ` : ''}${p.category ? `<span class="cat-badge" style="background:${CATEGORY_COLORS[p.category] || '#666'}">${p.category}</span> ` : ''}${p.name}${p.finished ? ' 🏁' : ''}${p.segment_distance_anomaly ? ' <span class="seg-anomaly-badge" title="Segment distance differs from the field — likely affected by the Zwift lead-in distance bug (shorter finish line)">⚠ short course</span>' : ''}${p.alignment_warning ? ` <span class="alignment-warning-badge" title="${p.alignment_warning}">⚠ cut off</span>` : ''}${nd ? ' <span class="no-data-badge">No data</span>' : ''}</td>
             <td class="col-gap">${gapStr}</td>
             <td class="col-power">${pwrStr}</td>
+            <td class="col-draft">${draftStr}</td>
             <td class="col-power1m">${pwr1mStr}</td>
             <td class="col-np">${npStr}</td>
             <td class="col-weight">${nd || !p.weight_kg ? '—' : p.weight_kg.toFixed(1)}</td>

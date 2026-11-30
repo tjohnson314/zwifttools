@@ -4061,6 +4061,7 @@ def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
         'no_draft_plan_time_sec': None,
         'avg_draft_watts': None,
         'aero_reduction_pct': None,
+        'draft_watts': [],
     }
     if 'power_watts' not in df.columns or df['power_watts'].notna().sum() == 0:
         return stats
@@ -4094,6 +4095,10 @@ def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
         if eff is not None:
             stats['avg_draft_watts'] = eff['avg_draft_watts']
             stats['aero_reduction_pct'] = eff['aero_reduction_pct']
+            stats['draft_watts'] = [
+                float(value) if np.isfinite(value) else None
+                for value in eff['draft_watts']
+            ]
     return stats
 
 

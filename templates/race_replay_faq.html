@@ -45,9 +45,12 @@
         <summary style="cursor: pointer; font-weight: 600; font-size: 1rem; color: #e0e0e0; padding: 4px 0;">What does the rider table show?</summary>
         <p style="margin-top: 10px; color: #aaa; line-height: 1.6;">
             The table shows live stats at the current playback time: race position, gap to the leader, current power,
-            rolling 1-minute average power, Normalized Power, weight, heart rate, speed, and distance covered. Click a row
+            estimated current effective draft, rolling 1-minute average power, Normalized Power, weight, heart rate, speed, and distance covered. Click a row
             to follow that rider on the chart and map. Use the checkboxes to highlight specific riders on the elevation chart.
             Click any column header to sort. Use the W / W/kg toggle to switch power columns between watts and watts per kilogram.
+            Effective Draft estimates power saved versus riding solo using the same bike model as Race Efficiency,
+            smoothed over five telemetry samples. Negative estimates are shown unchanged; unavailable estimates
+            and no-drafting events show a dash.
         </p>
     </details>
 
