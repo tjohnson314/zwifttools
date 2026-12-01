@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html class="transparent-bg" tabindex="0" data-settings-key="draft-walkthrough-settings-v1">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';"/>
+    <title>Draft Walkthrough - Sauce for Zwift</title>
+    <script src="/pages/src/preloads.js"></script>
+    <link rel="stylesheet" href="/pages/css/common.css"/>
+    <link rel="stylesheet" href="draft-walkthrough.css"/>
+    <script type="module">
+        try {
+            const {main} = await import('./draft-walkthrough.mjs');
+            main();
+        } catch (error) {
+            document.querySelector('.status').textContent = `Draft Walkthrough load error: ${error.message}`;
+            console.error(error);
+        }
+    </script>
+</head>
+<body>
+    <div id="titlebar" class="always-visible">
+        <header>
+            <div class="title">Draft Walkthrough</div>
+            <div class="filler"></div>
+            <div class="buttons">
+                <div title="Minimize" class="button minimize electron-only"><ms>minimize</ms></div>
+                <div title="Close" class="button close electron-only"><ms>close</ms></div>
+            </div>
+        </header>
+    </div>
+    <main id="content" tabindex="0" aria-label="Scrollable draft walkthrough">
+        <div class="toolbar">
+            <button type="button" class="freeze" aria-pressed="false">Freeze snapshot</button>
+            <span class="feed-age"></span>
+            <span class="counts"></span>
+        </div>
+        <p class="status" role="status">Waiting for your rider and nearby telemetry...</p>
+        <p class="notice">Estimated reconstruction, not client-tick parity. All supplied riders are inspected.
+            No position interpolation or invented headings. Default physics; bike-specific exclusions,
+            hidden rider modifiers, event overrides, and full in-game rider coverage are not verified.</p>
+        <div class="overview">
+            <section aria-label="Rider positions">
+                <h2>1. Native positions</h2>
+                <svg class="position-map" viewBox="-20 -20 40 40" role="group"
+                     aria-label="Native XY positions, metres relative to you"></svg>
+                <p class="map-caption">You: blue. Included: green. Excluded: gray. Missing inputs: amber.
+                    L / gold outline: estimated leader. Diamond: query point 1.55 m ahead of you.
+                    Circles around query: 14.85 m distance gate and purple 3.3 m leader-proximity gate.
+                    Select a rider for their horizontal draft cone; 3D gates apply separately. +X right, +Y down.</p>
+            </section>
+            <section aria-label="Calculation steps">
+                <h2>2. Combine contributions</h2>
+                <div class="leader-summary" role="status"></div>
+                <ol class="calculation"></ol>
+                <div class="scenarios"></div>
+            </section>
+        </div>
+        <section aria-label="Per rider calculation">
+            <h2>3. Every supplied rider</h2>
+            <div class="table-scroll">
+                <table>
+                    <thead><tr>
+                        <th>Rider / rank</th><th>Reference m</th><th>Query 3D m</th><th>Angle</th><th>Distance factor</th>
+                        <th>Angular factor</th><th>Pair score</th><th>Weight</th><th>Weighted</th>
+                        <th>Time skew ms</th><th>Outcome</th>
+                    </tr></thead>
+                    <tbody class="riders"></tbody>
+                </table>
+            </div>
+        </section>
+        <section aria-label="Selected rider raw data">
+            <h2>4. Selected rider inputs and equations</h2>
+            <pre class="details">Select a rider to inspect raw data.</pre>
+        </section>
+        <section class="final-draft" aria-label="Final draft comparison">
+            <h2>5. Final draft vs client</h2>
+            <p class="watts">Waiting for draft inputs...</p>
+            <div class="draft-comparison"></div>
+        </section>
+        <details class="method">
+            <summary>Formula, assumptions, and interpretation</summary>
+            <p>Heading h uses Sauce degrees: forward = (cos h, -sin h) in native XY.
+                Your query point = your native position + 1.55 m * your forward.
+                d = 3D distance from that query point to the candidate. Reject d &gt;= 14.85 m.
+                q = dot(candidate forward, normalize(candidate XY + 1.3 * candidate forward - query XY)).
+                Reject q &lt;= 0.96; an undefined vector is unavailable.</p>
+            <p>t = 1 - d / 14.85. Distance factor = 0.85t + 0.15t^2.
+                Angular factor = (q - 0.96) / 0.04. Pair score = distance factor * angular factor.
+                Rank strongest first; sum pair * (1, 1/2, 1/4, ...).
+                Scale by 1.3, multiply by 2 only for active DRAFTBOOST, then cap at 1.5
+                (1.7 with DRAFTBOOST). Other unobserved rider multipliers are assumed neutral.</p>
+            <p>Saving fraction f = 1 - (1 - 0.12 * score)^3. It is not watts.
+                Raw state.draft is watts, displayed without adjustment. The final watts estimate uses
+                the Power Breakdown equipment/rider model and raw game speed for an independent solo-aero baseline.
+                Calculated client-reported draft = solo aero * aero coefficient * f, not net/nominal saving.
+                The signed difference is calculated minus client watts; neither is clipped or smoothed.</p>
+            <p>The equipment bundle and resolver are shared with Power Breakdown. Frame upgrade level 5
+                is assumed. Missing profile weight/height use 75 kg / 183 cm, explicitly marked as fallbacks.
+                Missing/unknown equipment leaves watts unavailable. Equipment is refreshed every 5 seconds.
+                These are model estimates, not the client's internal CdA or Power Breakdown window settings.</p>
+            <p>Aero scenarios use coefficient k = 1 or 1.1: saved watts / nominal solo aero = kf;
+                remaining aero / nominal solo aero = k(1-f); net saving = 1-k(1-f).
+                These are different denominators. Both remain visible; the highlighted estimate
+                assumes the default close-draft path, not confirmed client state.</p>
+            <p>Estimated leader: strongest observed eligible positive contributor whose actual
+                rider-reference separation is strictly greater than 1.65 m, not query distance.
+                Candidates at speed &lt;=8 km/h are excluded. If no replacement qualifies, retain
+                the previous identity, including inside 1.65 m. Missing leaders keep identity only;
+                no stale position is reused. The initial client leader and ordering of tied candidates are unknown.
+                Tracking continues while the display is frozen and resets on own-rider/course changes or lost self data.</p>
+            <p>Close-draft x1.1 estimate: latest received draft &gt;30 W and tracked leader within
+                3.3 m of your query point. Initial/retained client leader state, exact previous
+                physics tick, mode bypasses, and hidden eligibility are not observable.
+                Low draft means this branch is inactive, not proof the overall aero multiplier is 1.
+                Other aero modifiers are not reconstructed.</p>
+            <p>Native XYZ is centimetres (Z vertical); derived altitude is not substituted.
+                Heading convention follows Sauce's map camera; live client alignment and the vertical
+                component of its forward vector are unverified. Query offset uses horizontal heading, leaving Z unchanged.
+                Time skew is candidate worldTime minus your worldTime. Asynchronous or missing times
+                are flagged, not interpolated, extrapolated, or silently discarded.
+                Missing pairs make the total partial; zero from a partial set is not proof of no draft.
+                Duplicate IDs use the newest timestamp; duplicate rows remain visible but are not summed.
+                No radius or row-count limit truncates the calculation.</p>
+        </details>
+    </main>
+</body>
+</html>

@@ -353,6 +353,7 @@ Standalone browser overlays for [Sauce4Zwift](https://www.sauce.llc/), installed
 | **Race Telemetry** | `sauce_mod_telemetry/` | Records per-second telemetry for all nearby riders (power, HR, speed, cadence, location, draft). Exports rider telemetry + profiles as separate CSVs. |
 | **Power Breakdown** | `sauce_mod_power_breakdown/` | Live aero, rolling, gravity, acceleration, and draft power estimates using your actual Sauce 2.4 frame/wheels, bike upgrade stats, and road surfaces. |
 | **Nearby Draft** | `sauce_mod_nearby_draft/` | Live road map with initials-centered draft donuts at actual rider positions: green effective draft, blue wasted watts, gray remaining maximum draft. Configurable radius (default 50 m) and closest-rider limit (0 = unlimited), with displayed/actual rider counts including you. Zoomable; negative segments are dashed and flagged rather than clipped. Uses each rider's actual Sauce 2.4 frame/wheels, Zwift weight/height, and automatic road surfaces. |
+| **Draft Walkthrough** | `sauce_mod_draft_walkthrough/` | Native-position plot and rider-by-rider reconstruction of your draft geometry, distance/angular factors, strongest-first weights, scaling, active van, and caps. Tracks an estimated draft leader and close-draft 1.1 branch. Freeze/resume a snapshot; inspect raw inputs, exclusions, and separate aero scenarios. |
 | **Equipment Peek** | `sauce_mod_equipment/` | Shows your frame, front wheel, rear wheel, and equipment signatures through the stock Sauce 2.4 equipment API. |
 
 These equipment features require Sauce **2.4.0-alpha.6 or newer**; no custom
@@ -386,6 +387,66 @@ retain a previous riding mode's watts.
 
 Nearby Draft interpolates all rider positions, displayed distances, and camera motion at approximately 30 Hz using one shared delayed game timestamp. Playback has a one-second buffer anchored to your position history. New or stale riders wait individually until their history covers the displayed timestamp, without hiding the rest of the group or extrapolating positions. Draft values and radius filtering continue to use the actual telemetry.
 
+Install **Draft Walkthrough** by copying the entire `mods/sauce_mod_draft_walkthrough`
+folder into Sauce's mods directory, then add its window in Sauce. It needs no build,
+backend, or custom Sauce branch; its equipment model is bundled. Native `state.x/y/z` (centimetres),
+decoded `heading` (degrees), course, timestamps, and `activePowerUp` must be exposed by
+your Sauce version. It follows your own rider even while watching someone else.
+All supplied nearby riders are inspected without a radius/row limit; duplicate IDs
+are shown but counted only once, using the newest timestamp. Missing positions or
+headings are unavailable, never inferred from GPS or motion, and leave the total partial.
+Time skew and stale feed age remain visible; unlike Nearby Draft, positions are not
+interpolated. The plot automatically fits all same-course native XY positions.
+
+The walkthrough uses the statically traced default draft algorithm: a query point
+**1.55 m ahead of your rider**, a 14.85 m 3D distance gate measured from that point,
+1.3 m shifted candidate angular apex, cosine threshold 0.96, quadratic falloff
+0.15, strongest-first weights 1, 1/2, 1/4, ..., scale 1.3, and cap 1.5.
+Active `DRAFTBOOST` doubles the pre-cap score and raises the cap to 1.7.
+Both distance and angular geometry use the query point, not your rider centre.
+The table separately shows reference-position separation and query distance.
+The plot marks the query point, query-centred distance/proximity gates, and estimated leader.
+Your heading is required; the horizontal query offset leaves native Z unchanged
+because the client's vertical forward-vector component is not exposed.
+
+The strongest observed positive contributor more than **1.65 m reference separation**
+is selected as the estimated leader. Candidate speed must exceed 8 km/h.
+When no replacement qualifies, the previous identity is retained, including when
+that rider moves inside 1.65 m. Missing leaders retain identity only, not a stale
+position/proximity result. No observed leader means unknown initial client state,
+not proof that there is no client leader. Tracking continues during Freeze and
+resets when your rider/course changes or self data is lost.
+
+The close-draft **1.1 branch is estimated** from latest received draft watts >30
+and tracked-leader distance <=3.3 m from your query point. Both gates and their
+inputs are displayed. Missing inputs or an unobserved leader give an unknown result;
+draft <=30 makes this branch inactive, not proof that the overall aero multiplier is 1.
+The latest telemetry draft is only a proxy for the previous client physics tick.
+It is an **estimated reconstruction**, not exact client parity: hidden eligibility
+(including bike-specific and activity flags), rider modifiers, mode-specific bypasses,
+event overrides, candidate ordering/ties, heading alignment in a live session, and
+completeness of nearby data are unverified.
+Unknown power-up state shows no-van/van alternatives rather than silently assuming no van.
+Both aero scenarios remain visible, with the one matching the close-draft estimate
+annotated as such, never as confirmed client state. They show saved/reference
+versus net/nominal fractions explicitly. The content scrolls independently beneath
+the title bar, including in short windows.
+
+The final section compares **calculated draft watts** with raw client `state.draft`,
+including the signed **calculated minus client** difference. The independent solo-aero
+baseline reuses Power Breakdown's bundled equipment resolver and rider-area/CdA formula,
+with raw game speed and no smoothing. It assumes frame upgrade **level 5**; missing
+profile weight/height use **75 kg / 183 cm**, explicitly labeled as fallbacks.
+Equipment is refreshed every five seconds; missing/unknown equipment leaves watts
+unavailable. Power Breakdown's separate window settings are not read.
+Calculated reported draft is `soloAero * coefficient * savingFraction`, not the
+net/nominal saving. Both 1.0/1.1 estimates remain visible; an unknown coefficient does
+not silently select one. The client value is never used to fit the aero baseline,
+although it remains an input to the existing close-draft gate estimate.
+Partial/asynchronous reconstructions and hidden aero, power-up or event modifiers
+can cause discrepancies. This is not effective draft after braking.
+Existing Power Breakdown/Nearby Draft models are unchanged.
+
 Refresh the bundled bike stats, physics constants, rolling resistance, and road
 surface data for **both Power Breakdown and Nearby Draft** from the repository root:
 
@@ -393,8 +454,8 @@ surface data for **both Power Breakdown and Nearby Draft** from the repository r
 python tools/build_power_breakdown_data.py
 ```
 
-The builder also copies the shared equipment resolver from
-`shared/sauce_bike_setup.mjs` into each standalone physics mod.
+The builder also refreshes Draft Walkthrough's equipment model and copies the shared
+equipment resolver from `shared/sauce_bike_setup.mjs` into all three standalone physics mods.
 It uses the current bike database and local Zwift world WADs. If no WADs
 are available, existing road-surface bundles are preserved. Other map-based mods
 load road geometry directly from Sauce rather than bundling repository route data.

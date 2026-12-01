@@ -1,0 +1,15 @@
+{
+    "manifest_version": 1,
+    "name": "Draft Walkthrough",
+    "description": "Explain nearby-rider draft geometry, ranking, weights, caps, and aero scenarios",
+    "version": "0.1.2",
+    "author": "zwifttools",
+    "windows": [{
+        "id": "draft-walkthrough",
+        "file": "draft-walkthrough.html",
+        "name": "Draft Walkthrough",
+        "description": "Inspect your reconstructed draft calculation from raw nearby rider positions",
+        "overlay": true,
+        "default_bounds": {"width": 1040, "height": 800}
+    }]
+}
