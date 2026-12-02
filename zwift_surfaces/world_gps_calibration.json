@@ -113,6 +113,30 @@
   "route": "Yorkshire Double Loop",
   "p95_m": 34.5
  },
+ "8": {
+  "coef": [
+   [
+    4.858645586047762e-09,
+    9.084899293889725e-06
+   ],
+   [
+    -8.930271530659786e-06,
+    1.3812704772372136e-09
+   ],
+   [
+    -10.384407210260424,
+    165.8011037617915
+   ]
+  ],
+  "route": "Downtown Dolphin",
+  "p95_m": 3.8,
+  "source_activity_id": "2284056326793396256",
+  "fit_method": "distance-aligned affine initialization and nearest-path refinement; four other race riders held out",
+  "fit_p95_m": 2.7,
+  "validation_p95_m": 3.8,
+  "fit_samples": 219,
+  "validation_samples": 1838
+ },
  "9": {
   "coef": [
    [

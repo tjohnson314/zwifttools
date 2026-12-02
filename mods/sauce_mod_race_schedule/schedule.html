@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html class="transparent-bg" tabindex="0">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';"/>
+        <title>Race Schedule - Sauce for Zwift</title>
+        <script src="/pages/src/preloads.js"></script>
+        <link rel="stylesheet" href="/pages/css/common.css"/>
+        <link rel="stylesheet" href="schedule.css"/>
+        <script type="module">
+            import {main} from './window.mjs';
+            main();
+        </script>
+    </head>
+    <body>
+        <div id="titlebar" class="always-visible">
+            <header>
+                <div class="title">Race Schedule</div>
+                <div class="filler"></div>
+                <div class="buttons">
+                    <div title="Minimize" class="button minimize electron-only"><ms>minimize</ms></div>
+                    <div title="Close" class="button close electron-only"><ms>close</ms></div>
+                </div>
+            </header>
+        </div>
+        <main>
+            <div class="toolbar">
+                <span id="progress">Race distance unavailable</span>
+                <button id="next" type="button">Next</button>
+                <button id="refresh" type="button">Refresh</button>
+            </div>
+            <div id="status" role="status">Waiting for your rider...</div>
+            <div id="notice">Distances from race start, including lead-in. Catalog estimates; random awards are not guaranteed.</div>
+            <div class="headings"><span>Distance</span><span>Segment / powerup</span></div>
+            <div id="schedule" role="list" aria-label="Race segments and powerup schedule"></div>
+        </main>
+    </body>
+</html>

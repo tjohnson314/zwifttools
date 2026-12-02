@@ -367,6 +367,64 @@ def test_paris_calibration_aligns_held_out_double_espresso_roads():
     assert errors.max() < 8
 
 
+def test_crit_city_prime_matches_recorded_downtown_dolphin_attempt():
+    frame = pd.DataFrame([
+        [95, .84860, -10.385010, 165.801012],
+        [96, .86228, -10.385133, 165.801016],
+        [97, .87631, -10.385253, 165.800981],
+        [98, .88985, -10.385291, 165.800867],
+        [99, .90368, -10.385295, 165.800740],
+        [100, .91713, -10.385296, 165.800617],
+        [101, .93055, -10.385293, 165.800494],
+        [102, .94329, -10.385291, 165.800378],
+        [103, .95613, -10.385294, 165.800260],
+        [104, .96892, -10.385309, 165.800145],
+        [105, .98216, -10.385364, 165.800038],
+        [106, .99492, -10.385459, 165.799974],
+        [107, 1.00742, -10.385570, 165.799952],
+        [108, 1.01989, -10.385682, 165.799954],
+        [109, 1.03189, -10.385791, 165.799958],
+        [110, 1.04367, -10.385897, 165.799955],
+        [111, 1.05542, -10.385978, 165.799891],
+        [112, 1.06729, -10.386001, 165.799786],
+        [113, 1.07953, -10.386009, 165.799674],
+        [114, 1.09181, -10.386014, 165.799562],
+        [115, 1.10455, -10.386017, 165.799445],
+        [116, 1.11691, -10.386018, 165.799332],
+    ], columns=["time_sec", "distance_km", "lat", "lng"])
+    prime = next(row for row in segment_prs.world_segments(8, segment_prs.catalog_version())
+                 if row["segment_id"] == "8:474394097")
+    rows = segment_prs.find_traversals(frame, [prime])
+    assert len(rows) == 1
+    assert rows[0]["total_time_sec"] == pytest.approx(15.81, abs=.1)
+    assert rows[0]["distance_m"] == pytest.approx(200.05, abs=1)
+    assert segment_prs.find_traversals(frame[frame["time_sec"] >= 99], [prime]) == []
+    assert segment_prs.find_traversals(frame[frame["time_sec"] <= 112], [prime]) == []
+
+
+def test_crit_city_calibration_aligns_held_out_rider():
+    samples = np.asarray([
+        [-10.384553, 165.802093], [-10.384573, 165.803439],
+        [-10.385843, 165.803243], [-10.386004, 165.802065],
+        [-10.384749, 165.801972], [-10.384870, 165.801015],
+        [-10.385297, 165.800207], [-10.386001, 165.799702],
+        [-10.385676, 165.798887], [-10.384547, 165.799897],
+        [-10.384021, 165.801328], [-10.382662, 165.801765],
+        [-10.383456, 165.801961], [-10.384571, 165.802169],
+        [-10.384563, 165.803091], [-10.384926, 165.803483],
+    ])
+    surface_map = segment_prs.surface_map
+    route = surface_map._load_route_world(8)["routes"][0]["segment_path"]
+    distance = np.arange(0, route["d"][-1], .1)
+    path = np.asarray(surface_map.local_to_latlng(
+        8, np.interp(distance, route["d"], route["x"]),
+        np.interp(distance, route["d"], route["z"]),
+    ))
+    scale = np.asarray([111_320, 111_320 * np.cos(np.radians(samples[:, 0].mean()))])
+    errors = np.linalg.norm((path[:, None, :] - samples[None, :, :]) * scale, axis=2).min(axis=0)
+    assert errors.max() < 5
+
+
 def test_irregular_samples_are_time_weighted_and_missing_metrics_are_null():
     frame = frame_from_xy([(x, 0) for x in range(-5, 106, 10)])
     frame["time_sec"] = np.arange(len(frame), dtype=float) ** 2

@@ -1,0 +1,17 @@
+{
+    "manifest_version": 1,
+    "id": "sauce_mod_race_schedule",
+    "name": "Race Schedule",
+    "description": "Race segment and powerup schedule from event metadata.",
+    "version": "1.0.0",
+    "author": "ZwiftTools",
+    "windows": [{
+        "id": "race-schedule",
+        "file": "schedule.html",
+        "name": "Race Schedule",
+        "description": "Upcoming segments and powerup awards by race distance",
+        "overlay": true,
+        "frame": false,
+        "default_bounds": {"width": 460, "height": 440}
+    }]
+}

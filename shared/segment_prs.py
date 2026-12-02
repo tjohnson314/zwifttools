@@ -36,7 +36,7 @@ def _catalog_version(signature):
                    surface_map._load_segment_names, surface_map._load_calibration,
                    surface_map._projection):
         loader.cache_clear()
-    return "segmentPRsV7:" + digest.hexdigest()[:16]
+    return "segmentPRsV8:" + digest.hexdigest()[:16]
 
 
 def segment_map_id(activity):

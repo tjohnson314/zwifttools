@@ -357,6 +357,7 @@ Standalone browser overlays for [Sauce4Zwift](https://www.sauce.llc/), installed
 | **Nearby Draft** | `sauce_mod_nearby_draft/` | Live road map with initials-centered draft donuts at actual rider positions: green effective draft, blue wasted watts, gray remaining maximum draft. Configurable radius (default 50 m) and closest-rider limit (0 = unlimited), with displayed/actual rider counts including you. Zoomable; negative segments are dashed and flagged rather than clipped. Uses each rider's actual Sauce 2.4 frame/wheels, Zwift weight/height, and automatic road surfaces. |
 | **Draft Walkthrough** | `sauce_mod_draft_walkthrough/` | Native-position plot and rider-by-rider reconstruction of your draft geometry, distance/angular factors, strongest-first weights, scaling, active van, and caps. Tracks an estimated draft leader and close-draft 1.1 branch. Freeze/resume a snapshot; inspect raw inputs, exclusions, and separate aero scenarios. |
 | **Equipment Peek** | `sauce_mod_equipment/` | Shows your frame, front wheel, rear wheel, and equipment signatures through the stock Sauce 2.4 equipment API. |
+| **Race Schedule** | `sauce_mod_race_schedule/` | Scrolling race-distance schedule of segment starts/finishes and powerup arches, using your current event's metadata. Includes lap repeats, random award distributions, and uncertainty warnings. |
 
 These equipment features require Sauce **2.4.0-alpha.6 or newer**; no custom
 Sauce branch is needed. Power Breakdown and Equipment Peek explicitly refresh

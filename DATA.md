@@ -374,6 +374,15 @@ segment. Its raw timing-to-timing lengths are about 386.5 m (`F`) and 414.6 m
 0.41 km forward. The entity's declared 482.8020036 m for both directions is
 retained separately rather than used to stretch the geometry.
 
+Crit City's GPS calibration uses Downtown Dolphin activity
+`2284056326793396256` (219 samples), with four other riders from race `7374830`
+held out for validation (1,838 samples). Nearest-path affine refinement has
+2.7 m fit p95 and at most 3.8 m p95 across the held-out riders. This enables
+GPS-based PR matching for the cataloged Crit City segments. Rounded checkpoint
+positions within `1e-8` of a sliced boundary are treated as that boundary,
+avoiding near-zero tangent edges without changing recorded telemetry or widening
+the 20 m matching corridor. Calibration changes invalidate browser PR caches.
+
 ### Sprint List Accuracy
 
 [Zwift Insider's sprint list](https://zwiftinsider.com/sprints/) mostly uses

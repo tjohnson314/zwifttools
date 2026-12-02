@@ -6,6 +6,17 @@ from bike_comparison import pacing_planner
 from shared import surface_map
 
 
+def test_path_slice_avoids_near_duplicate_rounded_boundary_checkpoints():
+    points = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]
+    path = surface_map._path_slice(
+        points, .25, .75, positions=[0, 1.0000000003, 2, 2.9999999997, 4],
+    )
+    assert len(path) == 3
+    assert path[0] == pytest.approx([1, 0])
+    assert path[1] == [2, 0]
+    assert path[-1] == pytest.approx([3, 0])
+
+
 def test_world_lists_complete_directional_segments_without_changing_routes(monkeypatch):
     monkeypatch.setattr(surface_map, "get_world_surfaces", lambda _: {"routes": [{"name": "Route"}]})
     monkeypatch.setattr(app_module, "list_segments", lambda: [

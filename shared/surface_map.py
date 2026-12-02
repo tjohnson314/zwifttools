@@ -231,7 +231,12 @@ def _path_slice(points, start_fraction, end_fraction, positions=None):
     positions = np.asarray(positions if positions is not None else np.arange(len(points)), dtype=float)
     start = start_fraction * positions[-1]
     end = end_fraction * positions[-1]
-    interior = points[(positions > start) & (positions < end)]
+    # Serialized checkpoint rounding must not create near-zero boundary tangents.
+    interior = points[
+        (positions > start) & (positions < end)
+        & ~np.isclose(positions, start, atol=1e-8, rtol=0)
+        & ~np.isclose(positions, end, atol=1e-8, rtol=0)
+    ]
     samples = [
         [float(np.interp(position, positions, points[:, i])) for i in range(2)]
         for position in (start, end)
