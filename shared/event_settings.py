@@ -121,7 +121,7 @@ def _powerup_rows(tags):
         elif key == "powerup_percent" and separator:
             rows.append(("Fallback arch award distribution", _distribution(value)))
     if not any(tag.startswith("starting_powerup=") for tag in tags):
-        rows.append(("Starting powerup", "Not specified in these tags"))
+        rows.append(("Starting powerup", "None configured in these tags"))
     if not any(tag.startswith("arch_powerup=") for tag in tags):
         rows.append(("Arch-specific powerups", "Not specified in these tags"))
     if not any(tag.startswith("powerup_percent=") for tag in tags):
@@ -246,6 +246,17 @@ def _pen_summary(event, pen):
             ("followeeJoinedCount", "Followed riders joined"),
         ]), "note": "These account-relative fields refer to the site's Zwift service account, not the active rider."},
     ]
+    controls = [
+        {"title": title, "values": [
+            meaning for tag, meaning in [
+                ("showplacements", "Rider placements shown"),
+                ("steering_disabled", "Steering disabled"),
+                ("nobraking", "Braking disabled"),
+            ] if tag in tags
+        ]} for title, tags in tag_sets
+    ]
+    if "tags" in pen and (len(controls) == 1 or controls[0]["values"] == controls[1]["values"]):
+        controls = [{"title": "Event and pen controls (identical)", "values": controls[0]["values"]}]
     return {
         "label": _display(pen.get("subgroupLabel") or pen.get("label")) if pen else "Event",
         "sections": sections,
@@ -255,16 +266,8 @@ def _pen_summary(event, pen):
         "has_pen": bool(pen),
         "powerups": powerups,
         "powerup_note": powerup_note,
-        "route_preview": build_event_route(map_id, route_id, powerup_tag_sets, all_rules),
-        "controls": [
-            {"title": title, "values": [
-                meaning for tag, meaning in [
-                    ("showplacements", "Rider placements shown"),
-                    ("steering_disabled", "Steering disabled"),
-                    ("nobraking", "Braking disabled"),
-                ] if tag in tags
-            ]} for title, tags in tag_sets
-        ],
+        "route_preview": build_event_route(map_id, route_id, powerup_tag_sets, all_rules, laps=value("laps")),
+        "controls": controls,
         "tags": [
             {"title": title, "values": [
                 {"raw": tag, "meaning": {
@@ -282,7 +285,7 @@ def summarize_event(event):
     ordered_pens = sorted(pens, key=lambda pen: str(pen.get("subgroupLabel") or pen.get("label") or ""))
     visibility = {
         "CULLING_SUBGROUP_ONLY": "Only riders in the same pen (CULLING_SUBGROUP_ONLY)",
-        "CULLING_EVENT_ONLY": "Only riders in the same event, across all pens (CULLING_EVENT_ONLY)",
+        "CULLING_EVENT_ONLY": "All riders in the same event, across all pens (CULLING_EVENT_ONLY)",
     }.get(event.get("cullingType"), _display(event.get("cullingType")))
     return {
         "name": _display(event.get("name")),

@@ -174,3 +174,121 @@ def test_missing_geometry_and_arch_metadata_are_explicit(monkeypatch):
     assert preview["paths"]["route"]["profile"] == "60.00,230.00 880.00,30.00"
     assert "not available" in preview["arch_error"]
     assert preview["escalators"] == []
+
+
+@pytest.mark.parametrize("with_leadin", [True, False])
+def test_multiple_laps_repeat_profile_and_markers_but_not_leadin(monkeypatch, with_leadin):
+    offset = 20 if with_leadin else 0
+    leadin = {"d": [0, 10], "alt": [-10, 0], "x": [-10, 0], "y": [0, 0]}
+    route = {
+        "name": "Test loop", "route_offset_m": offset,
+        "leadin": leadin if with_leadin else None,
+        "route": {"d": [0, 50, 100], "alt": [0, 20, 0],
+                  "x": [0, 50, 0], "y": [0, 0, 0]},
+        "segments": [{
+            "name": "Sprint", "type": "sprint",
+            "start_distance_m": offset + 40, "end_distance_m": offset + 60,
+            "path": [{"x": 40, "y": 0}, {"x": 50, "y": 0}],
+        }],
+        "escalators": [{
+            "name": "Lift", "leg": "route", "trainer_slope_scale": 0.2,
+            "start_distance_m": offset + 10, "end_distance_m": offset + 30,
+        }],
+    }
+    arches = [
+        {"name": "Finish", "entity_name": "Finish", "leg": "route",
+         "arch_id": 1, "distance_m": offset, "enabled": True, "gives_powerup": True},
+        {"name": "Finish", "entity_name": "Finish", "leg": "route",
+         "arch_id": 1, "distance_m": offset + 100, "enabled": True, "gives_powerup": True},
+    ]
+    if with_leadin:
+        route["segments"].insert(0, {
+            "name": "Pen sprint", "type": "sprint",
+            "start_distance_m": 2, "end_distance_m": 4,
+            "path": [{"x": -8, "y": 0}, {"x": -6, "y": 0}],
+        })
+        route["escalators"].insert(0, {
+            "name": "Pen lift", "leg": "leadin", "trainer_slope_scale": 0.1,
+            "start_distance_m": 6, "end_distance_m": 8,
+        })
+        arches.insert(0, {
+            "name": "Pen exit", "entity_name": "Pen exit", "leg": "leadin",
+            "arch_id": None, "distance_m": 5, "enabled": True, "gives_powerup": True,
+        })
+    monkeypatch.setattr(event_route, "get_route", lambda *args, **kwargs: route)
+    monkeypatch.setattr(event_route, "get_world_background", lambda *args: {"background": None})
+    monkeypatch.setattr(event_route, "_arch_catalog", lambda: {"999": {"1": arches}})
+
+    single = event_route.build_event_route(999, 1, [], [])
+    preview = event_route.build_event_route(999, 1, [], [], laps=3)
+    total = offset + 300
+    assert preview["total_km"] == total / 1000
+    points = [tuple(map(float, point.split(",")))
+              for point in preview["paths"]["route"]["profile"].split()]
+    assert [point[0] for point in points] == pytest.approx(
+        [60 + distance / total * 820 for distance in
+         [offset, offset + 50, offset + 100, offset + 150,
+          offset + 200, offset + 250, offset + 300]], abs=0.01)
+    low_point = 163.33 if with_leadin else 230
+    assert [point[1] for point in points] == [low_point, 30, low_point, 30, low_point, 30, low_point]
+    assert preview["paths"]["route"]["map"] == single["paths"]["route"]["map"]
+    assert len(preview["paths"]["leadin"]["profile"].split()) == (2 if with_leadin else 0)
+    assert [segment["start_km"] for segment in preview["segments"]] == (
+        [0.002] if with_leadin else []) + [
+        (offset + distance) / 1000 for distance in (40, 140, 240)]
+    assert [passage["start_km"] for passage in preview["escalators"]] == (
+        [0.006] if with_leadin else []) + [
+        (offset + distance) / 1000 for distance in (10, 110, 210)]
+    assert [arch["distance_m"] for arch in preview["arches"]] == sorted(
+        ([5] if with_leadin else []) + [offset, offset + 100, offset + 200, offset + 300])
+    assert [arch["number"] for arch in preview["arches"]] == list(range(1, len(arches) + 3))
+    assert preview["arches"][-1]["profile"][0] == pytest.approx(880)
+    assert len([arch for arch in preview["arches"] if arch["leg"] == "leadin"]) == int(with_leadin)
+    assert event_route.build_event_route(999, 1, [], [])["total_km"] == single["total_km"]
+
+
+def test_missing_zero_and_invalid_lap_settings_are_handled_explicitly():
+    single = event_route.build_event_route(4, 2898229208, [], [])
+    for laps in (None, "", 0, "0", 1):
+        assert event_route.build_event_route(4, 2898229208, [], [], laps=laps) == single
+    for laps in (-1, 1.5, "invalid", True):
+        assert "integer lap count" in event_route.build_event_route(4, 2898229208, [], [], laps=laps)["error"]
+
+
+@pytest.mark.parametrize("finish_adjustment", [0, -0.04])
+def test_rolling_highlands_lap_seam_is_one_crossing_despite_rounding(monkeypatch, finish_adjustment):
+    from shared.surface_map import get_route
+
+    route = get_route(13, 46799750, mode="race")
+    passages = [dict(passage) for passage in event_route._arch_catalog()["13"]["46799750"]]
+    passages[-1]["distance_m"] += finish_adjustment
+    monkeypatch.setattr(event_route, "_arch_catalog", lambda: {"13": {"46799750": passages}})
+    preview = event_route.build_event_route(13, 46799750, [], [], laps=2)
+    seam = route["route_offset_m"] + route["route"]["d"][-1]
+    crossings = [arch for arch in preview["arches"] if abs(arch["distance_m"] - seam) < 0.1]
+    assert len(crossings) == 1
+    crossing = crossings[0]
+    assert crossing["name"] == "Breakaway Brae"
+    assert crossing["lap"] == 1
+    assert crossing["distance_m"] == passages[-1]["distance_m"]
+    assert crossing["warning"] is None
+    assert [arch["lap"] for arch in preview["arches"]] == [0, 1, 1, 1, 2, 2]
+    assert [arch["number"] for arch in preview["arches"]] == list(range(1, 7))
+
+
+@pytest.mark.parametrize("tags,starting_award", [
+    ([], "None (no starting_powerup configured)"),
+    (['arch_powerup="0,8"', 'powerup_percent="8,100"'], "None (no starting_powerup configured)"),
+    (["starting_powerup=8"], "Anvil (ID 8)"),
+])
+def test_spawning_does_not_award_an_arch_powerup(tags, starting_award):
+    preview = event_route.build_event_route(13, 46799750, [("Event tags", tags)], [])
+    assert preview["starting_awards"][0][1] == starting_award
+    spawn_arch = next(arch for arch in preview["arches"] if arch["distance_m"] == 0)
+    assert spawn_arch["awards"] == [("Spawn", "None (spawning does not award an arch powerup)")]
+    assert not spawn_arch["warning"] or "not established" not in spawn_arch["warning"]
+    crossing = next(arch for arch in preview["arches"] if arch["distance_m"] > 0)
+    expected_source = "Event tags" if any(
+        tag.startswith(("arch_powerup=", "powerup_percent=")) for tag in tags
+    ) else "Default"
+    assert crossing["awards"] == [(expected_source, event_route._award(tags, crossing["effective_id"]))]

@@ -134,12 +134,14 @@ status and unavailable profiles are reported without breaking the Roster tab.
 - When event and pen tags are identical, the route preview notes this once at the top instead of repeating source labels at every arch
 - The Powerups section also shows matching event/pen settings once with a shared-source note; differing settings keep separate source headings
 - Identical event/pen rule lists also appear once with a shared-source note, regardless of rule order; differing rules remain separately labeled
+- Identical event/pen controls and display settings appear once with a shared-source heading, ignoring tag order and unrelated tags; differing controls and full source tags remain separate
 - Powerup merging compares only `starting_powerup`, `arch_powerup`, and `powerup_percent`, ignoring tag order and unrelated tags such as timestamps. Full source tags remain separate when they differ
 - Pens use accessible tabs (click or Arrow Left/Right, Home, and End) rather than stacked cards
 - Each pen includes a route map, elevation profile, timing segments, and numbered arches with configured powerups or fallback pools. Hover an arch for its award or select it to jump to the details table
-- When configured, the starting powerup appears first in the route award table as a "Before start" pen award, separate from arch crossings; `NO_POWERUPS` still disables it
+- The starting powerup appears first in the route award table as a "Before start" pen award, separate from arch crossings. Without `starting_powerup`, riders spawn with no powerup, even when an arch is at the spawn position; arch overrides and fallback pools do not grant spawn awards. `NO_POWERUPS` still disables starting powerups
 - New York escalators use the same cached race-route zones as Route Explorer, with gold map highlights and elevation bands; hover or expand the escalator list for distances and trainer-slope percentages
-- Previews show the cached race lead-in plus one route lap, not a reconstruction of event laps, distance/time limits, or individual pen approaches. Native disabled-award flags, overlapping arch entities, and arches at the preview start are explicitly marked as uncertain; configured awards remain visible
+- Previews use each pen's lap count (falling back to the event setting), repeating the route, segments, escalators, and arch crossings with the race lead-in included only once. Missing or zero lap settings show one lap. Distance/time limits and individual pen approaches are not reconstructed. Native disabled-award flags and overlapping arch entities are explicitly marked as uncertain; configured awards remain visible
+- A shared finish/start arch at a lap transition is shown once, under the lap being completed, including when cached distances differ slightly due to rounding
 - Arch crossings are shipped in `zwift_routes/arches.json`, so hosting does not require game assets. After updating local route profiles, refresh the arch cache with `python -m tools.extract_zwift_routes --refresh-arches` (optionally `--world world1`); unavailable geometry or arch metadata is reported on the page
 
 ### Bike Comparison

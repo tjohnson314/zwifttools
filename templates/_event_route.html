@@ -7,7 +7,8 @@
     {% if preview.identical_tags %}
     <p class="hint">Event and pen powerup tags are identical; the expected powerups below apply to both.</p>
     {% endif %}
-    <p class="hint">Race lead-in plus one route lap. Distances include the lead-in; this preview is not expanded or shortened for event laps, distance, or time limits. The actual approach from an individual pen has not been identified.</p>
+    <p class="hint">Race lead-in plus {{ preview.laps }} route lap{{ 's' if preview.laps != 1 else '' }}. Distances include the lead-in once; this preview is not shortened for distance or time limits. The actual approach from an individual pen has not been identified.</p>
+    {% if preview.laps > 1 %}<p class="hint">The map shows first-lap markers; the elevation profile and details include every lap.</p>{% endif %}
     <p><a href="/surface-map?world={{ preview.map_id }}&amp;route={{ preview.route_id }}&amp;mode=race">Open in Route Explorer</a></p>
     <div class="route-legend" aria-label="Chart legend">
         <span class="route-key">Route</span><span class="leadin-key">Lead-in</span>
@@ -24,13 +25,13 @@
         {% for leg, path in preview.paths.items() %}
         <polyline class="route-line {{ leg }}-line" points="{{ path.map }}" />
         {% endfor %}
-        {% for segment in preview.segments %}
+        {% for segment in preview.segments if segment.lap <= 1 %}
         <polyline class="segment-line {{ segment.type }}-line" points="{{ segment.map }}"><title>{{ segment.name }}</title></polyline>
         {% endfor %}
-        {% for escalator in preview.escalators %}
+        {% for escalator in preview.escalators if escalator.lap <= 1 %}
         <polyline class="escalator-line" points="{{ escalator.map }}"><title>Escalator ({{ escalator.name }}): {{ '%.2f'|format(escalator.start_km) }} - {{ '%.2f'|format(escalator.end_km) }} km; trainer slope: {{ '%g'|format(escalator.trainer_slope_percent) }}%</title></polyline>
         {% endfor %}
-        {% for arch in preview.arches %}
+        {% for arch in preview.arches if arch.lap <= 1 %}
         <a href="#pen-{{ pen_index }}-arch-{{ arch.number }}" aria-label="Arch {{ arch.number }}: {{ arch.name }}">
             <title>{{ arch.name }} - arch ID {{ arch.effective_id }}{% if arch.arch_id is none %} (missing ID treated as 0){% endif %}
 {% for source, award in arch.awards %}{% if not preview.identical_tags %}{{ source }}: {% endif %}{{ award }}
@@ -90,7 +91,7 @@
             {% endif %}
             {% for arch in preview.arches %}
             <tr id="pen-{{ pen_index }}-arch-{{ arch.number }}" tabindex="-1">
-                <td>{{ arch.number }}<br>{{ '%.2f'|format(arch.distance_km) }} km{% if arch.leg == 'leadin' %}<br>Lead-in{% endif %}</td>
+                <td>{{ arch.number }}<br>{{ '%.2f'|format(arch.distance_km) }} km{% if arch.leg == 'leadin' %}<br>Lead-in{% elif preview.laps > 1 %}<br>Lap {{ arch.lap }}{% endif %}</td>
                 <td>{{ arch.name }}<br><span class="hint">ID {{ arch.effective_id }}{% if arch.arch_id is none %} (not set; using 0){% endif %}</span></td>
                 <td>{% for source, award in arch.awards %}<p>{% if not preview.identical_tags %}<strong>{{ source }}:</strong> {% endif %}{{ award }}</p>{% endfor %}
                     {% if arch.warning %}<p class="route-warning">{{ arch.warning }}</p>{% endif %}</td>

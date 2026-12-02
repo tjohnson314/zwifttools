@@ -199,7 +199,7 @@ def test_missing_settings_are_not_zeroes_and_disabled_powerups_are_explicit(upst
 
 
 @pytest.mark.parametrize("mode,expected", [
-    ("CULLING_EVENT_ONLY", "Only riders in the same event, across all pens (CULLING_EVENT_ONLY)"),
+    ("CULLING_EVENT_ONLY", "All riders in the same event, across all pens (CULLING_EVENT_ONLY)"),
     ("CULLING_SUBGROUP_ONLY", "Only riders in the same pen (CULLING_SUBGROUP_ONLY)"),
     ("UNKNOWN_MODE", "UNKNOWN_MODE"),
     (None, "Not specified"),
@@ -461,5 +461,79 @@ def test_readable_pens_render_tabs_and_individual_routes_with_arch_awards(upstre
     assert "Arch override: Draft Boost (Van)" in html
     assert 'id="pen-1-arch-1"' in html and 'id="pen-2-arch-1"' in html
     assert 'class="route-map"' in html and 'class="route-profile"' in html
-    assert "not expanded or shortened for event laps, distance, or time limits" in html
+    assert "not shortened for distance or time limits" in html
+    assert json.loads(data["raw_json"]) == event
+
+
+def test_readable_profile_uses_event_laps_and_pen_override(upstream):
+    from shared.event_settings import summarize_event
+    from shared.surface_map import get_route
+
+    event = {
+        "id": 1, "mapId": 4, "routeId": 2898229208, "laps": 3,
+        "eventSubgroups": [
+            {"id": 2, "subgroupLabel": "A"},
+            {"id": 3, "subgroupLabel": "B", "laps": 2},
+        ],
+    }
+    route = get_route(4, 2898229208, mode="race")
+    lap_length = route["route"]["d"][-1] - route["route"]["d"][0]
+    summary = summarize_event(event)
+    for pen, laps in zip(summary["pens"], [3, 2]):
+        assert pen["route_preview"]["total_km"] == pytest.approx(
+            (route["route_offset_m"] + route["route"]["d"][0] + lap_length * laps) / 1000)
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert "Race lead-in plus 3 route laps" in data["summary_html"]
+    assert "Race lead-in plus 2 route laps" in data["summary_html"]
+    profiles = data["summary_html"].split('<svg class="route-profile"')[1:]
+    assert len(profiles) == 2
+    for profile_html, pen in zip(profiles, summary["pens"]):
+        profile_html = profile_html.split("</svg>", 1)[0]
+        preview = pen["route_preview"]
+        assert f'{preview["total_km"]:.2f} km' in profile_html
+        assert f'points="{preview["paths"]["route"]["profile"]}"' in profile_html
+        assert profile_html.count('class="arch-dot') == len(preview["arches"])
+    assert json.loads(data["raw_json"]) == event
+
+
+def test_missing_starting_powerup_displays_none_even_at_a_spawn_arch(upstream):
+    upstream.return_value = event_response({
+        "id": 1, "mapId": 13, "routeId": 46799750,
+        "tags": ['arch_powerup="0,8"'],
+    })
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    assert response.status_code == 200
+    html = response.get_json()["summary_html"]
+    starting = html.split('<tr class="starting-powerup">', 1)[1].split("</tr>", 1)[0]
+    assert "None (no starting_powerup configured)" in starting
+    assert "Starting powerup</dt><dd>None configured in these tags" in html
+    assert "None (spawning does not award an arch powerup)" in html
+
+
+@pytest.mark.parametrize("pen_controls,merged", [
+    (["showplacements", "steering_disabled"], True),
+    (["steering_disabled", "showplacements"], True),
+    (["showplacements"], False),
+    ([], False),
+])
+def test_identical_controls_merge_independently_of_other_tags(upstream, pen_controls, merged):
+    event = {
+        "id": 1, "tags": ["showplacements", "steering_disabled", "timestamp=1"],
+        "eventSubgroups": [{
+            "id": 2, "subgroupLabel": "A", "tags": [*pen_controls, "timestamp=2"],
+        }],
+    }
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    assert response.status_code == 200
+    data = response.get_json()
+    html = data["summary_html"]
+    rules = html.split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert rules.count("Controls and display") == (1 if merged else 2)
+    assert ("Event and pen controls (identical)" in rules) is merged
+    assert rules.count("Rider placements shown") == (1 if merged or not pen_controls else 2)
+    assert "timestamp=1" in html and "timestamp=2" in html
     assert json.loads(data["raw_json"]) == event

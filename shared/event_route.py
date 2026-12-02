@@ -43,7 +43,7 @@ def _polyline(points):
 
 
 @lru_cache(maxsize=32)
-def _geometry(map_id, route_id):
+def _geometry(map_id, route_id, laps=1):
     try:
         route = get_route(map_id, route_id, mode="race")
     except FileNotFoundError:
@@ -58,6 +58,15 @@ def _geometry(map_id, route_id):
                            for distance, altitude, x, y in zip(leg["d"], leg["alt"], leg["x"], leg["y"]))
     if len(samples) < 2:
         return {"error": "Route geometry has too few points for a preview."}
+    map_samples = samples[:]
+    main = route.get("route")
+    lap_length = main["d"][-1] - main["d"][0] if main and main.get("d") else 0
+    if laps > 1 and lap_length <= 0:
+        return {"error": "Route geometry has no positive lap distance for a multi-lap preview."}
+    main_samples = [sample for sample in samples if sample[4] == "route"]
+    for lap in range(1, laps):
+        samples.extend((distance + lap * lap_length, altitude, x, y, leg)
+                       for distance, altitude, x, y, leg in main_samples[1:])
     distances, altitudes, xs, ys, _ = zip(*samples)
     low, high = min(altitudes), max(altitudes)
     total = distances[-1]
@@ -78,11 +87,26 @@ def _geometry(map_id, route_id):
             "profile": profile_point(distance, float(np.interp(distance, distances, altitudes))),
         }
 
+    def repeat_markers(markers, keys):
+        for lap in range(laps):
+            for marker in markers:
+                if any(marker.get(key) is None for key in keys):
+                    continue
+                on_route = (marker["leg"] == "route" if "leg" in marker
+                            else marker[keys[0]] >= route["route_offset_m"])
+                if lap and not on_route:
+                    continue
+                yield {
+                    **marker, "lap": lap + 1 if on_route else 0,
+                    **{key: marker[key] + lap * lap_length for key in keys},
+                }
+
     paths = {}
     for leg_name in ("leadin", "route"):
         leg_samples = [sample for sample in samples if sample[4] == leg_name]
         paths[leg_name] = {
-            "map": _polyline(map_point(sample[2], sample[3]) for sample in leg_samples),
+            "map": _polyline(map_point(sample[2], sample[3]) for sample in map_samples
+                             if sample[4] == leg_name),
             "profile": _polyline(profile_point(sample[0], sample[1]) for sample in leg_samples),
         }
     background = get_world_background(map_id)["background"]
@@ -91,23 +115,23 @@ def _geometry(map_id, route_id):
         background = {**background, "x": image_x, "y": image_y,
                       "width": background["width"] * scale, "height": background["height"] * scale}
     segments = []
-    for segment in route["segments"]:
-        start, end = segment.get("start_distance_m"), segment.get("end_distance_m")
-        if start is None or end is None:
-            continue
+    for segment in repeat_markers(route["segments"], ("start_distance_m", "end_distance_m")):
+        start, end = segment["start_distance_m"], segment["end_distance_m"]
         segments.append({
-            "name": segment["name"], "start_km": start / 1000, "end_km": end / 1000,
+            "name": segment["name"], "lap": segment["lap"],
+            "start_km": start / 1000, "end_km": end / 1000,
             "type": segment["type"],
             "map": _polyline(map_point(point["x"], point["y"]) for point in segment["path"]),
             "profile_x": profile_point(start, low)[0],
             "profile_width": (end - start) / total * 820,
         })
     escalators = []
-    for passage in route.get("escalators", []):
+    for passage in repeat_markers(route.get("escalators", []), ("start_distance_m", "end_distance_m")):
         start, end = passage["start_distance_m"], passage["end_distance_m"]
         passage_distances = [start, *(distance for distance in distances if start < distance < end), end]
         escalators.append({
-            "name": passage["name"], "start_km": start / 1000, "end_km": end / 1000,
+            "name": passage["name"], "lap": passage["lap"],
+            "start_km": start / 1000, "end_km": end / 1000,
             "trainer_slope_percent": passage["trainer_slope_scale"] * 100,
             "map": _polyline(at(distance)["map"] for distance in passage_distances),
             "profile_x": profile_point(start, low)[0],
@@ -118,8 +142,22 @@ def _geometry(map_id, route_id):
         passages = _arch_catalog().get(str(map_id), {}).get(str(route_id))
     except FileNotFoundError:
         passages = None
+    repeated_arches = []
+    # Keep the earlier lap's crossing before sorting rounded seam distances.
+    for passage in repeat_markers(passages or [], ("distance_m",)):
+        if passage["lap"] > 1 and any(
+            arch["lap"] != passage["lap"]
+            and arch["entity_name"] == passage["entity_name"]
+            and arch["arch_id"] == passage["arch_id"]
+            and arch.get("road_id") == passage.get("road_id")
+            and arch.get("direction") == passage.get("direction")
+            and abs(arch["distance_m"] - passage["distance_m"]) < 0.1
+            for arch in repeated_arches
+        ):
+            continue
+        repeated_arches.append(passage)
     arches = []
-    for index, passage in enumerate(passages or [], 1):
+    for index, passage in enumerate(sorted(repeated_arches, key=lambda arch: arch["distance_m"]), 1):
         arches.append({
             **passage, "number": index, "distance_km": passage["distance_m"] / 1000,
             "effective_id": passage["arch_id"] if passage["arch_id"] is not None else 0,
@@ -128,17 +166,21 @@ def _geometry(map_id, route_id):
     return {
         "name": route["name"], "map_id": map_id, "route_id": route_id,
         "paths": paths, "background": background, "segments": segments, "arches": arches,
-        "escalators": escalators,
+        "escalators": escalators, "laps": laps,
         "arch_error": "Arch crossings are not available in the local catalog." if passages is None else None,
         "total_km": total / 1000, "min_altitude": low, "max_altitude": high,
         "leadin_x": profile_point(route["route_offset_m"], low)[0],
     }
 
 
-def build_event_route(map_id, route_id, tag_sets, rules):
+def build_event_route(map_id, route_id, tag_sets, rules, laps=None):
     if not all(re.fullmatch(r"[0-9]+", str(value)) for value in (map_id, route_id)):
         return {"error": "A valid mapId and routeId are needed for a route preview."}
-    preview = _geometry(int(map_id), int(route_id))
+    if laps is None or laps == "":
+        laps = 1
+    if not re.fullmatch(r"[0-9]+", str(laps)):
+        return {"error": "A non-negative integer lap count is needed for a route preview."}
+    preview = _geometry(int(map_id), int(route_id), int(laps) or 1)
     if "error" in preview:
         return preview
     configured_sources = [(title, tags) for title, tags in tag_sets
@@ -148,12 +190,17 @@ def build_event_route(map_id, route_id, tag_sets, rules):
         (title, _powerup(tag.partition("=")[2].strip('"')))
         for title, tags in tag_sets for tag in tags if tag.startswith("starting_powerup=")
     ]
-    if starting_awards and "NO_POWERUPS" in rules:
+    if "NO_POWERUPS" in rules:
         starting_awards = [("Event/pen rules", "Powerups disabled (NO_POWERUPS)")]
+    elif not starting_awards:
+        starting_awards = [("Default", "None (no starting_powerup configured)")]
     arches = []
     for arch in preview["arches"]:
         if "NO_POWERUPS" in rules:
             awards = [("Event/pen rules", "Powerups disabled (NO_POWERUPS)")]
+            warning = None
+        elif arch["distance_m"] == 0:
+            awards = [("Spawn", "None (spawning does not award an arch powerup)")]
             warning = None
         else:
             awards = [(title, _award(tags, arch["effective_id"])) for title, tags in sources]
@@ -163,8 +210,6 @@ def build_event_route(map_id, route_id, tag_sets, rules):
                     "Native data disables this direction or normal powerup awards here. "
                     "Whether the event configuration enables an award is uncertain."
                 )
-            if arch["distance_m"] == 0:
-                warnings.append("This arch is at the preview start; an award on spawning is not established.")
             if any(other["number"] != arch["number"] and
                    abs(other["distance_m"] - arch["distance_m"]) < 0.1
                    for other in preview["arches"]):
