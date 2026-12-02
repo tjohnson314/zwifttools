@@ -974,6 +974,10 @@ versions and expose matching lead-in totals; requests without a mode preserve
 legacy catalog fields. Other profile/map callers omitting the mode retain their
 existing display geometry.
 
+When timing segments share a name in both F/R directions, the pacing catalog
+removes a trailing `Reverse` before adding `(Forward)` or `(Reverse)`, matching
+the Segment PR catalog. Segment IDs, direction flags, and geometry are unchanged.
+
 Assumptions: standing start, no drafting, uninterrupted workout, and midpoint power
 for target ranges. All segment targets round to the nearest 5 W after FTP
 scaling, with halfway values rounded up to match Workout Analysis. Ramps are

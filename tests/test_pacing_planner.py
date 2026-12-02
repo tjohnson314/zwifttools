@@ -155,6 +155,24 @@ def test_segment_catalog_uses_complete_directional_checkpoint_geometry(monkeypat
         planner._segment_catalog.cache_clear()
 
 
+def test_segment_catalog_cleans_shared_reverse_name_without_merging_directions():
+    from bike_comparison import pacing_planner as planner
+
+    planner._segment_catalog.cache_clear()
+    try:
+        entries = {entry["id"]: entry for entry in planner.list_segments()}
+        forward = entries["13:18228230436"]
+        reverse = entries["13:-9223372018626545372"]
+        assert forward["name"] == "Breakaway Brae (Forward)"
+        assert reverse["name"] == "Breakaway Brae (Reverse)"
+        assert forward["direction"] == "F"
+        assert reverse["direction"] == "R"
+        assert forward["distance_km"] == pytest.approx(.399, abs=.01)
+        assert reverse["distance_km"] == pytest.approx(.624, abs=.01)
+    finally:
+        planner._segment_catalog.cache_clear()
+
+
 @pytest.mark.parametrize("start,end", [(-1, None), (100, 100), (150, 100), (200, None),
                                             (float("nan"), None), (0, 201)])
 def test_route_portion_rejects_invalid_ranges(start, end):

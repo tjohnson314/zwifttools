@@ -481,9 +481,12 @@ def _segment_catalog() -> dict:
         by_name.setdefault((entry["world"], entry["name"]), []).append(entry)
     for entries in by_name.values():
         if len(entries) > 1:
+            base_name = entries[0]["name"]
+            if {entry["direction"] for entry in entries} == {"F", "R"}:
+                base_name = re.sub(r"\s+Reverse$", "", base_name, flags=re.IGNORECASE)
             for entry in entries:
                 direction = {"F": "Forward", "R": "Reverse"}.get(entry["direction"], entry["id"])
-                entry["name"] += f" ({direction})"
+                entry["name"] = f"{base_name} ({direction})"
     return catalog
 
 
