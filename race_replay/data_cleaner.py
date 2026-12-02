@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 # Bump this version when data cleaning logic changes in a way that invalidates
 # previously cached results.  The cache loader will discard stale caches.
-CLEANING_VERSION = 41
+CLEANING_VERSION = 42
 
 
 def _summary_player_id(raw_player_id, rank):
@@ -1021,8 +1021,11 @@ def align_riders_to_game_route(
                 ), axis=1)
             offsets = initial_distance - raw_traveled_m[sample]
             if route.is_loop and len(offsets) > 1:
+                # Pen samples may match a later, opposite-direction pass.
+                # Do not let one early mismatch choose the lap for all samples.
+                anchor = offsets[0] if is_late else float(np.median(offsets))
                 offsets = offsets + np.round(
-                    (offsets[0] - offsets) / route.lap_distance_m
+                    (anchor - offsets) / route.lap_distance_m
                 ) * route.lap_distance_m
             initial_offset = float(np.median(offsets))
         elif is_late:

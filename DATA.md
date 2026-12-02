@@ -1294,6 +1294,7 @@ For each `rank*_*.csv` file:
 - Query the complete path's `cKDTree` for K=12 nearest route points
 - KD-tree uses latitude-scaled coordinates: `[lat, lng × cos(median_lat)]`
 - Repeat only main-lap candidates for multi-lap races; lead-in candidates can occur only once
+- For on-time starters, unwrap initial offsets around their median so a few pen samples matching a later, opposite-direction lap pass cannot misalign the lead-in. Late joiners retain their first-sample lap anchor.
 - Candidate score = `GPS error × 10 + odometer error`, which disambiguates overlaps and intersections
 - Estimate every rider's spatial course offset from the first 30 moving samples close to calibrated geometry
 - Subtract that offset for on-time riders, so categories released from different pens each begin at race distance 0

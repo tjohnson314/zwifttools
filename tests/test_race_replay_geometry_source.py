@@ -311,6 +311,38 @@ def test_volcano_projection_does_not_add_missing_pen_approach_at_lap_join():
     )
 
 
+def test_rolling_highlands_pen_does_not_anchor_to_opposite_direction_lap():
+    route, _, _ = load_preferred_route_geometry(
+        46799750, "Rolling Highlands", None,
+    )
+    traveled_m = np.arange(0.0, 700.0, 10.0)
+    gps = np.column_stack([
+        np.interp(traveled_m, route.leadin_distance, route.leadin_latlng[:, axis])
+        for axis in range(2)
+    ])
+    # The pen precedes the first lead-in checkpoint, beside a later lap pass.
+    in_pen = traveled_m < route.leadin_distance[0]
+    tangent = (
+        (route.leadin_latlng[1] - route.leadin_latlng[0])
+        / (route.leadin_distance[1] - route.leadin_distance[0])
+    )
+    gps[in_pen] = (
+        route.leadin_latlng[0]
+        + (traveled_m[in_pen, None] - route.leadin_distance[0]) * tangent
+    )
+    rider = {"data": pd.DataFrame({
+        "distance_km": traveled_m / 1000.0,
+        "lat": gps[:, 0], "lng": gps[:, 1],
+        "speed_kmh": np.full(len(gps), 36.0),
+    })}
+
+    aligned, _ = align_riders_to_game_route([rider], route)
+
+    np.testing.assert_allclose(
+        aligned[0]["data"]["distance_km"], traveled_m / 1000.0, atol=0.015,
+    )
+
+
 def test_on_time_starters_use_first_pass_of_overlapping_route():
     early_gps = np.column_stack([
         np.zeros(40), np.arange(40) * 0.0001,
