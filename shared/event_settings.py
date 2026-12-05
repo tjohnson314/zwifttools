@@ -4,6 +4,8 @@ import json
 import re
 from datetime import timezone
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+from pathlib import Path
 
 from shared.route_lookup import get_route_info
 from shared.world_config import WORLD_NAMES
@@ -37,6 +39,17 @@ RULES = {
     "ENFORCE_NO_ZPOWER": "zPower / estimated power not allowed",
     "ONLY_ZPOWER": "zPower riders only",
     "ENFORCE_HRM": "Heart-rate monitor required",
+}
+
+EQUIPMENT_PHYSICS_OVERRIDES = {
+    "bike_grams": ("Bike weight override", "g"),
+    "bike_cda_bias": ("Bike CdA bias override", "m^2"),
+    "front_wheel_grams": ("Front wheel weight override", "g"),
+    "front_wheel_cda_bias": ("Front wheel CdA bias override", "m^2"),
+    "front_wheel_crr": ("Front wheel Crr override", ""),
+    "rear_wheel_grams": ("Rear wheel weight override", "g"),
+    "rear_wheel_cda_bias": ("Rear wheel CdA bias override", "m^2"),
+    "rear_wheel_crr": ("Rear wheel Crr override", ""),
 }
 
 
@@ -131,6 +144,58 @@ def _powerup_rows(tags):
 
 def _rule_labels(rules):
     return [f"{RULES.get(rule, 'Unknown rule')} ({rule})" for rule in rules]
+
+
+@lru_cache(maxsize=1)
+def _equipment_lookup():
+    path = Path(__file__).resolve().parents[1] / "zwiftdata" / "equipment_lookup.json"
+    with path.open(encoding="utf-8") as source:
+        return json.load(source)
+
+
+def _equipment_name(kind, signature):
+    name = _equipment_lookup()[kind].get(str(signature), f"Unknown {kind}")
+    return f"{name} (hash {signature})"
+
+
+def _equipment_rows(source):
+    rows = []
+    tags = source.get("tags") or []
+    has_custom_physics = False
+    bike_hash = source.get("bikeHash")
+    if "bikeHash" in source:
+        bike = (
+            f"No bike override (hash {_display(bike_hash)})"
+            if bike_hash in (None, "", 0) else _equipment_name("bike", bike_hash)
+        )
+        rows.append(("Assigned bike", bike))
+    for tag in tags:
+        key, separator, signature = tag.partition("=")
+        kind = {"fwheel_override": "front wheel", "rwheel_override": "rear wheel"}.get(key)
+        if kind:
+            rows.append((
+                f"Assigned {kind}",
+                _equipment_name(kind, signature) if separator else f"Malformed override: {tag}",
+            ))
+        elif key in EQUIPMENT_PHYSICS_OVERRIDES:
+            label, unit = EQUIPMENT_PHYSICS_OVERRIDES[key]
+            try:
+                valid = bool(separator) and Decimal(signature).is_finite()
+            except InvalidOperation:
+                valid = False
+            if valid:
+                has_custom_physics = True
+                rows.append((label, f"{signature} {unit}".rstrip()))
+            else:
+                rows.append((label, f"Malformed physics override: {tag}"))
+    summary = ["Custom equipment physics"] if has_custom_physics else []
+    if "disable_bike_upgrade_physics" in tags:
+        summary.append("bike upgrades disabled")
+    if summary:
+        if "bikeHash" in source and bike_hash in (None, "", 0):
+            summary.append("no frame assigned")
+        rows.insert(0, ("Physics summary", "; ".join(summary).capitalize() + "."))
+    return rows
 
 
 def _pen_summary(event, pen):
@@ -252,11 +317,18 @@ def _pen_summary(event, pen):
                 ("showplacements", "Rider placements shown"),
                 ("steering_disabled", "Steering disabled"),
                 ("nobraking", "Braking disabled"),
+                ("ttbikesdraft", "Drafting enabled for time-trial bikes"),
             ] if tag in tags
         ]} for title, tags in tag_sets
     ]
     if "tags" in pen and (len(controls) == 1 or controls[0]["values"] == controls[1]["values"]):
         controls = [{"title": "Event and pen controls (identical)", "values": controls[0]["values"]}]
+    equipment = [
+        {"title": title, "rows": _equipment_rows(source)}
+        for title, source in [("Event", event), ("Pen", pen)]
+    ]
+    if equipment[0]["rows"] and sorted(equipment[0]["rows"]) == sorted(equipment[1]["rows"]):
+        equipment = [{"title": "Event and pen equipment (identical)", "rows": equipment[0]["rows"]}]
     return {
         "label": _display(pen.get("subgroupLabel") or pen.get("label")) if pen else "Event",
         "sections": sections,
@@ -268,12 +340,14 @@ def _pen_summary(event, pen):
         "powerup_note": powerup_note,
         "route_preview": build_event_route(map_id, route_id, powerup_tag_sets, all_rules, laps=value("laps")),
         "controls": controls,
+        "equipment": [source for source in equipment if source["rows"]],
         "tags": [
             {"title": title, "values": [
                 {"raw": tag, "meaning": {
                     "showplacements": "Show rider placements",
                     "steering_disabled": "Steering disabled",
                     "nobraking": "Braking disabled",
+                    "ttbikesdraft": "Drafting enabled for time-trial bikes",
                 }.get(tag)} for tag in tags
             ]} for title, tags in tag_sets
         ],

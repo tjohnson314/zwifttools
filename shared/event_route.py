@@ -183,6 +183,16 @@ def build_event_route(map_id, route_id, tag_sets, rules, laps=None):
     preview = _geometry(int(map_id), int(route_id), int(laps) or 1)
     if "error" in preview:
         return preview
+    overridden_ids = {
+        int(arch_id)
+        for _, tags in tag_sets
+        for tag in tags if tag.startswith("arch_powerup=")
+        for arch_id, _ in (_arch_powerup_pairs(tag.partition("=")[2]) or [])
+    }
+    visible_arches = [
+        arch for arch in preview["arches"]
+        if (arch["enabled"] and arch["gives_powerup"]) or arch["effective_id"] in overridden_ids
+    ]
     configured_sources = [(title, tags) for title, tags in tag_sets
                           if any(tag.startswith(("arch_powerup=", "powerup_percent=")) for tag in tags)]
     sources = configured_sources or [("Default", [])]
@@ -195,7 +205,7 @@ def build_event_route(map_id, route_id, tag_sets, rules, laps=None):
     elif not starting_awards:
         starting_awards = [("Default", "None (no starting_powerup configured)")]
     arches = []
-    for arch in preview["arches"]:
+    for arch in visible_arches:
         if "NO_POWERUPS" in rules:
             awards = [("Event/pen rules", "Powerups disabled (NO_POWERUPS)")]
             warning = None
@@ -212,10 +222,10 @@ def build_event_route(map_id, route_id, tag_sets, rules, laps=None):
                 )
             if any(other["number"] != arch["number"] and
                    abs(other["distance_m"] - arch["distance_m"]) < 0.1
-                   for other in preview["arches"]):
+                   for other in visible_arches):
                 warnings.append("Multiple native arch entities overlap here; award precedence is unknown.")
             warning = " ".join(warnings) or None
-        arches.append({**arch, "awards": awards, "warning": warning})
+        arches.append({**arch, "number": len(arches) + 1, "awards": awards, "warning": warning})
     return {
         **preview, "arches": arches,
         "starting_awards": starting_awards,

@@ -12,6 +12,8 @@ const DRIVETRAIN_LOSS = MODEL.constants.DRIVETRAIN_LOSS ?? 0;
 // Zwift's draft benefit saturates near half of the solo aero cost.
 const MAX_DRAFT_FRACTION = 0.5;
 const EARTH_RADIUS_M = 6371000;
+const POWERUP_TYPES = ['LIGHTNESS', 'DRAFTBOOST', 'BONUS_XP_LIGHT', 'BONUS_XP',
+    'UNDRAFTABLE', 'AERO', 'NINJA', 'STEAMROLLER', 'ANVIL', 'COFFEE_STOP', 'BOOST'];
 
 // Category definitions (order = display order); `cls` selects the bar colour.
 const CATEGORIES = [
@@ -44,10 +46,12 @@ let rowEls = {};            // key -> {value, barPos, barNeg}
 let prev = null;            // {worldTime, altitude, latlng, speedMps}
 let sm = {dAltDt: 0, dvDt: 0, speed: 0};   // smoothed derivatives + speed
 let smVals = null;          // smoothed category watts
+let smBaselineDemand = null;
 let lastAthlete = {weightKg: null, heightCm: null};
 let equipment;
 let setupKey;
 let lastSupertuck = false;
+let lastPowerup = null;
 let selfData;
 let supertuckContext;
 let contextRefreshing = false;
@@ -182,6 +186,60 @@ function isSupertucking(data, setup, context) {
     return context.banded || Boolean(group && group.athletes.length === 1);
 }
 
+function getPowerup(state) {
+    const value = state.activePowerUp;
+    const type = value === 15 ? 'POWERUP_NONE' :
+        typeof value === 'number' ? POWERUP_TYPES[value] : value;
+    let categories = [];
+    let status = '';
+    switch (type) {
+        case 'LIGHTNESS':
+            categories = ['aero', 'rolling', 'pe', 'ke'];
+            status = 'Feather: rider weight -10% (bike unchanged).';
+            break;
+        case 'AERO':
+            categories = ['aero'];
+            status = 'Aero: CdA -25%.';
+            break;
+        case 'STEAMROLLER':
+            categories = ['rolling'];
+            status = 'Steamroller: road-tire tarmac Crr.';
+            break;
+        case 'DRAFTBOOST':
+            categories = ['draft'];
+            status = 'Draft van: already included in Sauce draft watts.';
+            break;
+        case 'ANVIL':
+            if (Number.isFinite(state.grade) && state.grade <= -0.015) {
+                categories = ['rolling', 'pe', 'ke'];
+                status = 'Anvil: added weight unknown; mass effects are not modeled.';
+            } else if (Number.isFinite(state.grade)) {
+                status = 'Anvil: no added weight above -1.5% grade.';
+            } else {
+                status = 'Anvil: grade and added weight unknown; mass effects are not modeled.';
+            }
+            break;
+        case 'BOOST':
+        case 'COFFEE_STOP':
+            status = `${type === 'BOOST' ? 'Speed Boost' : 'Coffee Stop'}: effect size unknown; not modeled.`;
+            break;
+        case 'UNDRAFTABLE':
+            status = 'Burrito: blocks draft for riders behind you; no own-rider adjustment.';
+            break;
+        case 'NINJA':
+            status = 'Ghost: no physics adjustment.';
+            break;
+        case 'BONUS_XP_LIGHT':
+        case 'BONUS_XP':
+        case 'POWERUP_NONE':
+            break;
+        default:
+            status = value == null ? 'Powerup data unavailable; powerup effects are not modeled.' :
+                `Unknown powerup (${value}); effects are not modeled.`;
+    }
+    return {type, categories, status};
+}
+
 
 // Entry point for the settings child window (shares the settings key).
 export function settingsMain() {
@@ -202,6 +260,8 @@ function cacheEls() {
     els.massSummary = document.querySelector('.mass-summary');
     els.equipmentStatus = document.querySelector('.equipment-status');
     els.supertuckStatus = document.querySelector('.supertuck-status');
+    els.powerupStatus = document.querySelector('.powerup-status');
+    els.powerupBenefit = document.querySelector('.powerup-benefit');
     els.surfaceStyle = document.querySelector('.surface-style');
     els.surfaceType = document.querySelector('.surface-type');
     els.surfaceCrr = document.querySelector('.surface-crr');
@@ -232,6 +292,7 @@ function buildRows() {
             <div class="brk-value">—</div>`;
         els.rows.appendChild(row);
         rowEls[cat.key] = {
+            row,
             label: row.querySelector('.brk-label'),
             value: row.querySelector('.brk-value'),
             barPos: row.querySelector('.brk-pos'),
@@ -305,6 +366,22 @@ function computeCdA(setup, heightM, riderWeightKg) {
     return 0.5 * AIR_DENSITY * riderArea + setup.frameBias + setup.wheelBias;
 }
 
+function computePowerFlow({cda, mass, crr}, {v, cosT, dAltDt, dvDt, draftRaw, supertuck}) {
+    const aero = -(0.5 * AIR_DENSITY * cda * v * v * v);
+    const draft = supertuck ? -aero / 3 :
+        settings.draftIsWatts ? draftRaw : draftRaw * -aero / 100;
+    return {
+        aero, draft,
+        rolling: -(crr * mass * GRAVITY * cosT * v),
+        pe: -(mass * GRAVITY * dAltDt),
+        ke: -(mass * v * dvDt),
+    };
+}
+
+function modeledDemand(vals) {
+    return -(vals.draft + vals.aero + vals.rolling + vals.pe + vals.ke);
+}
+
 
 function updateConfigSummary() {
     if (!els.bikeSummary) return;
@@ -323,6 +400,9 @@ function updateConfigSummary() {
 
 function renderUnavailable(message) {
     lastSupertuck = false;
+    lastPowerup = null;
+    els.powerupStatus.textContent = '';
+    els.powerupBenefit.textContent = '';
     rowEls.draft.label.textContent = 'Draft';
     els.bikeSummary.textContent = message;
     els.cdaSummary.textContent = 'CdA unavailable';
@@ -334,6 +414,7 @@ function renderUnavailable(message) {
     els.draftMax.textContent = 'max —';
     els.draftEff.style.width = els.draftRes.style.width = '0%';
     for (const row of Object.values(rowEls)) {
+        row.row.classList.remove('powerup-active');
         row.value.textContent = '—';
         row.barPos.style.width = row.barNeg.style.width = '0%';
     }
@@ -377,8 +458,13 @@ function onSelfUpdate(data) {
 
     if (state.courseId != null) Surface.preload(state.courseId);
     const {riderWeightKg, heightM} = getRider();
-    const cda = computeCdA(setup, heightM, riderWeightKg);
-    const mass = riderWeightKg + setup.bikeWeightKg;
+    const powerup = getPowerup(state);
+    const baselineCda = computeCdA(setup, heightM, riderWeightKg);
+    const baselineMass = riderWeightKg + setup.bikeWeightKg;
+    const effectiveRiderWeightKg = riderWeightKg * (powerup.type === 'LIGHTNESS' ? 0.9 : 1);
+    const cda = computeCdA(setup, heightM, effectiveRiderWeightKg) *
+        (powerup.type === 'AERO' ? 0.75 : 1);
+    const mass = effectiveRiderWeightKg + setup.bikeWeightKg;
 
     const power = Number.isFinite(state.power) ? state.power : 0;
     const vGame = (Number.isFinite(state.speed) ? state.speed : 0) / 3.6;   // km/h -> m/s
@@ -400,7 +486,10 @@ function onSelfUpdate(data) {
         style = `(manual) ${surfaceType}`;
     }
     const crrTable = MODEL.crr[setup.bikeType] || MODEL.crr.road_bike;
-    const crr = (crrTable[surfaceType] ?? crrTable.Tarmac) - setup.crrReduction;
+    const baselineCrr = (crrTable[surfaceType] ?? crrTable.Tarmac) - setup.crrReduction;
+    const baseCrr = powerup.type === 'STEAMROLLER' ? MODEL.crr.road_bike.Tarmac :
+        (crrTable[surfaceType] ?? crrTable.Tarmac);
+    const crr = baseCrr - setup.crrReduction;
 
     // --- Time derivatives (smoothed) ------------------------------------
     let dt = 0;
@@ -440,40 +529,41 @@ function onSelfUpdate(data) {
 
     // --- Power categories (W), signed so they sum to zero ---------------
     const riderToWheel = power * (1 - DRIVETRAIN_LOSS);
-    const cAero = -(0.5 * AIR_DENSITY * cda * v * v * v);
     const supertuck = isSupertucking(data, setup, supertuckContext);
-    const draftW = supertuck ? -cAero / 3 :
-        settings.draftIsWatts ? draftRaw : draftRaw * -cAero / 100;
-
-    const cRider = riderToWheel;
-    const cDraft = draftW;
-    const cRolling = -(crr * mass * GRAVITY * cosT * v);
-    const cPE = -(mass * GRAVITY * sm.dAltDt);
-    const cKE = -(mass * v * sm.dvDt);
-    const cResidual = -(cRider + cDraft + cAero + cRolling + cPE + cKE);
-
-    const raw = {rider: cRider, draft: cDraft, aero: cAero, rolling: cRolling,
-                 pe: cPE, ke: cKE, residual: cResidual};
+    const motion = {v, cosT, dAltDt: sm.dAltDt, dvDt: sm.dvDt, draftRaw, supertuck};
+    const flow = computePowerFlow({cda, mass, crr}, motion);
+    const baseline = computePowerFlow(
+        {cda: baselineCda, mass: baselineMass, crr: baselineCrr}, motion);
+    const baselineDemand = modeledDemand(baseline);
+    const raw = {rider: riderToWheel, ...flow, residual: modeledDemand(flow) - riderToWheel};
 
     // EMA display smoothing (linear -> preserves zero sum).
-    if (supertuck !== lastSupertuck) smVals = null;
+    if (supertuck !== lastSupertuck || powerup.type !== lastPowerup) smVals = null;
     lastSupertuck = supertuck;
-    if (!smVals) smVals = {...raw};
+    lastPowerup = powerup.type;
+    if (!smVals) {
+        smVals = {...raw};
+        smBaselineDemand = baselineDemand;
+    }
     const aDisp = dt > 0 ? 1 - Math.exp(-dt / Math.max(0.5, settings.smoothSec)) : 0.3;
     for (const k of Object.keys(raw)) smVals[k] += (raw[k] - smVals[k]) * aDisp;
+    smBaselineDemand += (baselineDemand - smBaselineDemand) * aDisp;
 
-    render(smVals, {style, surfaceType, crr, cda, mass, setup, supertuck});
+    render(smVals, {style, surfaceType, crr, cda, mass, setup, supertuck, powerup});
 }
 
 
 function render(vals, ctx) {
     rowEls.draft.label.textContent = ctx.supertuck ? 'Draft (supertuck)' : 'Draft';
+    els.powerupStatus.textContent = ctx.powerup.status;
+    renderPowerupBenefit(ctx.powerup, smBaselineDemand, modeledDemand(vals));
     let maxAbs = 1;
     for (const k of Object.keys(vals)) maxAbs = Math.max(maxAbs, Math.abs(vals[k]));
 
     for (const cat of CATEGORIES) {
         const w = vals[cat.key];
         const r = rowEls[cat.key];
+        r.row.classList.toggle('powerup-active', ctx.powerup.categories.includes(cat.key));
         r.value.textContent = `${w >= 0 ? '+' : ''}${w.toFixed(0)} W`;
         const pct = Math.min(100, Math.abs(w) / maxAbs * 100);
         if (w >= 0) {
@@ -493,6 +583,35 @@ function render(vals, ctx) {
     els.cdaSummary.textContent = `CdA ${ctx.cda.toFixed(4)} m²`;
     els.massSummary.textContent = `${ctx.mass.toFixed(1)} kg`;
     els.bikeSummary.textContent = ctx.setup.label;
+}
+
+function renderPowerupBenefit(powerup, baseline, active) {
+    switch (powerup.type) {
+        case 'POWERUP_NONE':
+        case 'BONUS_XP_LIGHT':
+        case 'BONUS_XP':
+            els.powerupBenefit.textContent = '';
+            break;
+        case 'LIGHTNESS':
+        case 'AERO':
+        case 'STEAMROLLER':
+        case 'NINJA':
+        case 'UNDRAFTABLE': {
+            const saving = baseline - active;
+            els.powerupBenefit.textContent =
+                `Powerup saving: ${saving >= 0 ? '+' : ''}${saving.toFixed(1)} W ` +
+                `(${baseline.toFixed(1)} \u2192 ${active.toFixed(1)} W)`;
+            break;
+        }
+        case 'DRAFTBOOST':
+            els.powerupBenefit.textContent = 'Powerup saving: unknown (unboosted draft unavailable).';
+            break;
+        case 'ANVIL':
+            els.powerupBenefit.textContent = 'Powerup saving: unknown (added weight unknown).';
+            break;
+        default:
+            els.powerupBenefit.textContent = 'Powerup saving: unknown (effect size unavailable).';
+    }
 }
 
 

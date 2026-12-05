@@ -47,6 +47,14 @@
             {% endif %}
             <p class="hint">Rules are shown at their source level, without assuming how event and pen settings combine.</p>
             {% endif %}
+            {% for source in pen.equipment %}
+            <h4>Assigned equipment &mdash; {{ source.title }}</h4>
+            <dl class="setting-list">
+                {% for label, value in source.rows %}
+                <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                {% endfor %}
+            </dl>
+            {% endfor %}
             {% for source in pen.controls %}
             <h4>Controls and display &mdash; {{ source.title }}</h4>
             <ul>{% for value in source['values'] %}<li>{{ value }}</li>{% else %}<li>No recognized control/display tags listed</li>{% endfor %}</ul>

@@ -163,8 +163,8 @@ def test_readable_pen_overrides_stay_distinct_and_unknown_values_are_safe(upstre
     html = response.get_json()["summary_html"]
     assert "Anvil (ID 8)" in html
     assert "Unknown powerup (ID 123)" in html
-    assert "Draft Boost (Van) (ID 1): 150%" in html
-    assert "Aero Boost (Helmet) (ID 5): -50%" in html
+    assert "Draft (ID 1): 150%" in html
+    assert "Aero (ID 5): -50%" in html
     assert "Unknown world (mapId 999)" in html
     assert "Unknown route (ID 999999999999)" in html
     assert "Unknown rule (UNKNOWN_RULE)" in html
@@ -174,6 +174,149 @@ def test_readable_pen_overrides_stay_distinct_and_unknown_values_are_safe(upstre
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
     assert "unknown_tag=" in html
+
+
+def test_assigned_equipment_is_decoded_in_rules_and_raw_event_is_preserved(upstream):
+    tags = ["ttbikesdraft", "fwheel_override=567256284", "rwheel_override=2783190436"]
+    event = {
+        "id": 5827786, "bikeHash": 3719018442, "tags": tags + ["timestamp=1"],
+        "eventSubgroups": [{
+            "id": 7521213, "subgroupLabel": "A", "bikeHash": 3719018442,
+            "tags": list(reversed(tags)) + ["timestamp=2"],
+        }],
+    }
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/5827786?view=readable")
+    assert response.status_code == 200
+    data = response.get_json()
+    rules = data["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert "Factor Hanz\u014d (hash 3719018442)" in rules
+    assert "Assigned front wheel</dt><dd>DTSwiss ARC 1100 DICUT DISC (hash 567256284)" in rules
+    assert "Assigned rear wheel</dt><dd>DTSwiss ARC 1100 DICUT DISC (hash 2783190436)" in rules
+    assert rules.count("Assigned bike") == 1
+    assert "Event and pen equipment (identical)" in rules
+    assert "Drafting enabled for time-trial bikes" in rules
+    assert json.loads(data["raw_json"]) == event
+
+
+def test_equipment_sources_unknown_hashes_and_malformed_overrides_remain_visible(upstream):
+    event = {
+        "id": 1, "bikeHash": 3719018442,
+        "tags": ["fwheel_override=567256284"],
+        "eventSubgroups": [{
+            "id": 2, "bikeHash": 9223372036854775807,
+            "tags": ["fwheel_override=2783190436", "rwheel_override=<bad>",
+                     "rwheel_override=", "fwheel_override"],
+        }],
+    }
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    rules = response.get_json()["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert "Assigned equipment &mdash; Event" in rules
+    assert "Assigned equipment &mdash; Pen" in rules
+    assert "Factor Hanz\u014d (hash 3719018442)" in rules
+    assert "Unknown bike (hash 9223372036854775807)" in rules
+    assert "Unknown front wheel (hash 2783190436)" in rules
+    assert "Unknown rear wheel (hash &lt;bad&gt;)" in rules
+    assert "Unknown rear wheel (hash )" in rules
+    assert "Malformed override: fwheel_override" in rules
+    assert "<bad>" not in rules
+
+
+def test_event_equipment_applies_when_pen_has_no_equipment_fields(upstream):
+    upstream.return_value = event_response({
+        "id": 1, "bikeHash": 3719018442, "tags": ["rwheel_override=2783190436"],
+        "eventSubgroups": [{"id": 2, "tags": ["unrelated"]}],
+    })
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    rules = response.get_json()["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert "Factor Hanz\u014d (hash 3719018442)" in rules
+    assert "DTSwiss ARC 1100 DICUT DISC (hash 2783190436)" in rules
+    assert "Assigned equipment &mdash; Pen" not in rules
+
+
+@pytest.mark.parametrize("bike_hash", [None, "", 0])
+def test_event_only_without_forced_bike_does_not_invent_an_assignment(upstream, bike_hash):
+    upstream.return_value = event_response({"id": 1, "bikeHash": bike_hash})
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    rules = response.get_json()["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert "No bike override" in rules
+    assert "Unknown bike" not in rules
+    assert "Assigned equipment &mdash; Pen" not in rules
+
+
+@pytest.mark.parametrize("bike_hash", [2309775418, None])
+def test_custom_equipment_physics_summary_keeps_frame_assignment_separate(upstream, bike_hash):
+    tags = [
+        "bike_grams=1970", "bike_cda_bias=-0.0048",
+        "front_wheel_grams=900", "front_wheel_cda_bias=-0.01", "front_wheel_crr=0.006",
+        "rear_wheel_grams=1100", "rear_wheel_cda_bias=-0.008", "rear_wheel_crr=0.006",
+        "disable_bike_upgrade_physics",
+    ]
+    event = {
+        "id": 1, "bikeHash": bike_hash, "tags": tags + ["timestamp=1"],
+        "eventSubgroups": [{
+            "id": 2, "bikeHash": bike_hash, "tags": list(reversed(tags)) + ["timestamp=2"],
+        }],
+    }
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    assert response.status_code == 200
+    data = response.get_json()
+    rules = data["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    summary = "Custom equipment physics; bike upgrades disabled"
+    if bike_hash is None:
+        summary += "; no frame assigned"
+        assert "Specialized PROJECT 74" not in rules
+    else:
+        assert "Specialized PROJECT 74 (hash 2309775418)" in rules
+        assert "no frame assigned" not in rules
+    assert summary in rules
+    assert rules.count("Physics summary") == 1
+    assert "Event and pen equipment (identical)" in rules
+    assert "Bike weight override</dt><dd>1970 g" in rules
+    assert "Bike CdA bias override</dt><dd>-0.0048 m^2" in rules
+    assert "Front wheel weight override</dt><dd>900 g" in rules
+    assert "Front wheel CdA bias override</dt><dd>-0.01 m^2" in rules
+    assert "Front wheel Crr override</dt><dd>0.006" in rules
+    assert "Rear wheel weight override</dt><dd>1100 g" in rules
+    assert "Rear wheel CdA bias override</dt><dd>-0.008 m^2" in rules
+    assert "Rear wheel Crr override</dt><dd>0.006" in rules
+    assert json.loads(data["raw_json"]) == event
+
+
+def test_physics_overrides_and_upgrade_disabling_keep_their_source(upstream):
+    upstream.return_value = event_response({
+        "id": 1, "bikeHash": 2309775418, "tags": ["bike_grams=1970"],
+        "eventSubgroups": [{"id": 2, "tags": ["disable_bike_upgrade_physics"]}],
+    })
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    rules = response.get_json()["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    event_rules, pen_rules = rules.split("Assigned equipment &mdash; Pen", 1)
+    assert "Custom equipment physics" in event_rules
+    assert "upgrades disabled" not in event_rules
+    assert "Bike upgrades disabled" in pen_rules
+    assert "Custom equipment physics" not in pen_rules
+    assert "no frame assigned" not in rules
+
+
+def test_physics_override_raw_values_and_malformed_tags_remain_visible(upstream):
+    upstream.return_value = event_response({
+        "id": 1, "tags": [
+            "bike_grams=-1970", "bike_cda_bias=0.5", "front_wheel_crr=-0.006",
+            "rear_wheel_crr=NaN", "rear_wheel_grams", "front_wheel_grams=<bad>",
+        ],
+    })
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    rules = response.get_json()["summary_html"].split("<h3>Rules</h3>", 1)[1].split("</section>", 1)[0]
+    assert "Bike weight override</dt><dd>-1970 g" in rules
+    assert "Bike CdA bias override</dt><dd>0.5 m^2" in rules
+    assert "Front wheel Crr override</dt><dd>-0.006" in rules
+    assert "Malformed physics override: rear_wheel_crr=NaN" in rules
+    assert "Malformed physics override: rear_wheel_grams" in rules
+    assert "Malformed physics override: front_wheel_grams=&lt;bad&gt;" in rules
+    assert "<bad>" not in rules
+    assert "upgrades disabled" not in rules
 
 
 @pytest.mark.parametrize("tag", ['powerup_percent="1,50,5"', 'powerup_percent="1,nope"',
@@ -235,8 +378,9 @@ def test_default_arch_powerup_note_only_when_neither_source_disables_or_sets_dis
     html = response.get_json()["summary_html"]
     assert ("Default for arches without a matching override" in html) is expected
     if expected:
-        assert "Feather, Draft Boost (Van), or Aero Boost (Helmet)" in html
-        assert "Default probabilities are not specified." in html
+        assert "Feather, Draft, or Aero" in html
+        default_note = html.split("Default for arches without a matching override", 1)[1].split("</p>", 1)[0]
+        assert "%" not in default_note
 
 
 def test_arch_overrides_decode_separately_from_starting_and_fallback_powerups(upstream):
@@ -249,12 +393,10 @@ def test_arch_overrides_decode_separately_from_starting_and_fallback_powerups(up
     response = app_module.app.test_client().get("/api/events/1?view=readable")
     data = response.get_json()
     html = data["summary_html"]
-    assert "Starting powerup</dt><dd>Feather / Lightweight (ID 0)" in html
-    assert "Arch 0 (including arches without an ID)</dt><dd>Feather / Lightweight (ID 0)" in html
-    assert "Arch 74</dt><dd>Feather / Lightweight (ID 0)" in html
-    assert "Fallback arch award distribution</dt><dd>Small XP Bonus (ID 2): 95%; Large XP Bonus (ID 3): 5%" in html
-    assert "arch_powerup takes priority over powerup_percent" in html
-    assert "powerup_percent applies only to arches without a matching override" in html
+    assert "Starting powerup</dt><dd>Feather (ID 0)" in html
+    assert "Arch 0 (including arches without an ID)</dt><dd>Feather (ID 0)" in html
+    assert "Arch 74</dt><dd>Feather (ID 0)" in html
+    assert "Fallback arch award distribution</dt><dd>Small XP (ID 2): 95%; Large XP (ID 3): 5%" in html
     assert "Default for arches without a matching override" not in html
     assert json.loads(data["raw_json"]) == event
 
@@ -281,7 +423,7 @@ def test_disabled_powerups_override_starting_arch_and_distribution_tags(upstream
     html = response.get_json()["summary_html"]
     assert "Powerups disabled: NO_POWERUPS is present" in html
     assert "powerup tags are retained for inspection but do not apply" in html
-    assert "Arch 11</dt><dd>Draft Boost (Van) (ID 1)" in html
+    assert "Arch 11</dt><dd>Draft (ID 1)" in html
     assert "Arch 74</dt><dd>Unknown powerup (ID 123)" in html
     assert "Event tags</h4>" in html and "Pen tags</h4>" in html
     assert "Default for arches without a matching override" not in html
@@ -457,8 +599,8 @@ def test_readable_pens_render_tabs_and_individual_routes_with_arch_awards(upstre
     assert "Route preview: Watts the Limit" in html
     assert "Woodland Sprint Reverse" in html and "Grade01" in html
     assert "Whether the event configuration enables an award is uncertain" in html
-    assert "Arch override: Feather / Lightweight" in html
-    assert "Arch override: Draft Boost (Van)" in html
+    assert "Arch override: Feather (ID 0)" in html
+    assert "Arch override: Draft (ID 1)" in html
     assert 'id="pen-1-arch-1"' in html and 'id="pen-2-arch-1"' in html
     assert 'class="route-map"' in html and 'class="route-profile"' in html
     assert "not shortened for distance or time limits" in html

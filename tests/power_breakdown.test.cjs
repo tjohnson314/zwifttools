@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-async function harness() {
+async function harness(settings = {}) {
     const {MODEL} = await import('../mods/sauce_mod_power_breakdown/bike-model.mjs');
     const {createBikeResolver} = await import('../mods/sauce_mod_power_breakdown/bike-setup.mjs');
     const source = (await fs.readFile(path.join(__dirname, '..', 'mods',
@@ -12,7 +12,13 @@ async function harness() {
         .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
     function element() {
         const children = new Map();
+        const classes = new Set();
         return {textContent: '', style: {}, appendChild() {},
+            classList: {
+                toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+                remove(name) { classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
             querySelector(selector) {
                 if (!children.has(selector)) children.set(selector, element());
                 return children.get(selector);
@@ -33,7 +39,9 @@ async function harness() {
         MODEL, createBikeResolver,
         Surface: {preload() {}, lookupStyle() { return {style: 'NORMAL'}; }},
         Common: {enableSentry() {}, settingsStore: {
-            setDefault() {}, get(key) { return key === 'physicalSpeed' ? false : undefined; },
+            setDefault() {}, get(key) {
+                return key in settings ? settings[key] : key === 'physicalSpeed' ? false : undefined;
+            },
             addEventListener() {},
         }, subscribe(event, callback) { update = callback; }, rpc},
         document: {querySelector: selector => fields.querySelector(selector), createElement: element},
@@ -49,8 +57,11 @@ async function harness() {
         sandbox, rpc, update, fields, timers, cleared, pagehide,
         detects: vm.runInContext('isSupertucking', sandbox),
         refresh: vm.runInContext('refreshSupertuckContext', sandbox),
-        values: () => vm.runInContext('({...smVals})', sandbox),
+        values: () => ({...vm.runInContext('smVals', sandbox)}),
         draftLabel: () => vm.runInContext('rowEls.draft.label.textContent', sandbox),
+        highlighted: () => Array.from(vm.runInContext(
+            "Object.keys(rowEls).filter(key => rowEls[key].row.classList.contains('powerup-active'))",
+            sandbox)),
     };
 }
 
@@ -60,7 +71,8 @@ function ride(overrides = {}) {
         wheelFront: {name: 'Princeton Wake 6560 Lava', imageName: 'Wheel_PrincetonCarbonWorksWake6560Red'},
         wheelRear: {name: 'Princeton Wake 6560 Lava', imageName: 'Wheel_PrincetonCarbonWorksWake6560Red'},
     }}}, state: {worldTime: 1000, courseId: 6, speed: 58, grade: -0.03,
-        power: 10, draft: 0, altitude: 10, workoutZone: null, ...overrides}};
+        power: 10, draft: 0, altitude: 10, workoutZone: null, activePowerUp: 'POWERUP_NONE',
+        ...overrides}};
 }
 
 function context(overrides = {}) {
@@ -219,4 +231,246 @@ test('disabled or disconnected Game Connection reports the remedy and recovers w
     assert.equal(h.draftLabel(), 'Draft (supertuck)');
     assert.equal(h.fields.querySelector('.supertuck-status').textContent, '');
     assert.ok(Math.abs(h.values().draft + h.values().aero / 3) < 1e-9);
+});
+
+async function powerupSample(activePowerUp, settings = {}, frameName) {
+    const h = await harness(settings);
+    const data = ride({power: 200, draft: 70, speed: 36, grade: 0,
+        activePowerUp: activePowerUp === 'NINJA' || activePowerUp === 6 ? 'POWERUP_NONE' : 'NINJA'});
+    if (frameName) data.athlete.equipment.cycling.frame = {name: frameName};
+    h.update(data);
+    h.update({...data, state: {...data.state, worldTime: 2000, altitude: 11,
+        speed: 40, activePowerUp}});
+    return h;
+}
+
+function assertBalanced(h) {
+    assert.ok(Math.abs(Object.values(h.values()).reduce((sum, value) => sum + value, 0)) < 1e-9);
+}
+
+test('Feather reduces rider mass in CdA, rolling, potential, and kinetic power, leaving bike mass unchanged', async () => {
+    const normal = await powerupSample('POWERUP_NONE');
+    const base = normal.values();
+    const bikeMass = vm.runInContext('getBikeSetup().bikeWeightKg', normal.sandbox);
+    const massRatio = (75 * 0.9 + bikeMass) / (75 + bikeMass);
+    const baseCda = vm.runInContext('computeCdA(getBikeSetup(), 1.83, 75)', normal.sandbox);
+    const featherCda = vm.runInContext('computeCdA(getBikeSetup(), 1.83, 75 * 0.9)', normal.sandbox);
+    for (const activePowerUp of ['LIGHTNESS', 0]) {
+        const h = await powerupSample(activePowerUp);
+        const vals = h.values();
+        for (const key of ['rolling', 'pe', 'ke']) {
+            assert.notEqual(base[key], 0);
+            assert.ok(Math.abs(vals[key] - base[key] * massRatio) < 1e-9, key);
+        }
+        assert.ok(Math.abs(vals.aero - base.aero * featherCda / baseCda) < 1e-9);
+        assert.ok(Math.abs(vals.aero) < Math.abs(base.aero));
+        for (const key of ['draft', 'rider']) assert.equal(vals[key], base[key], key);
+        assert.deepEqual(h.highlighted(), ['aero', 'rolling', 'pe', 'ke']);
+        assert.equal(h.fields.querySelector('.mass-summary').textContent,
+            `${(75 * 0.9 + bikeMass).toFixed(1)} kg`);
+        assert.equal(h.fields.querySelector('.cda-summary').textContent,
+            `CdA ${featherCda.toFixed(4)} m\u00b2`);
+        assertBalanced(h);
+    }
+});
+
+test('Feather reduces aero drag on flat roads at constant speed and restores it on expiry', async () => {
+    const h = await harness();
+    const data = ride({power: 200, draft: 70, speed: 36, grade: 0});
+    h.update(data);
+    const base = h.values();
+    h.update({...data, state: {...data.state, worldTime: 2000, activePowerUp: 'LIGHTNESS'}});
+    const feather = h.values();
+    assert.equal(feather.pe, 0);
+    assert.equal(feather.ke, 0);
+    assert.ok(feather.aero > base.aero, 'less aero drag even without climbing or accelerating');
+    assert.ok(feather.rolling > base.rolling);
+    assert.equal(feather.draft, base.draft);
+    assertBalanced(h);
+    h.update({...data, state: {...data.state, worldTime: 3000}});
+    assert.deepEqual(h.values(), base);
+    assert.deepEqual(h.highlighted(), []);
+});
+
+test('Aero reduces modeled CdA and aero watts by 25% without changing reported draft', async () => {
+    const base = (await powerupSample('POWERUP_NONE')).values();
+    for (const activePowerUp of ['AERO', 5]) {
+        const h = await powerupSample(activePowerUp);
+        const vals = h.values();
+        assert.ok(Math.abs(vals.aero - base.aero * 0.75) < 1e-9);
+        for (const key of ['draft', 'rider', 'rolling', 'pe', 'ke']) {
+            assert.equal(vals[key], base[key], key);
+        }
+        assert.deepEqual(h.highlighted(), ['aero']);
+        assertBalanced(h);
+    }
+    const h = await harness();
+    h.update(ride());
+    const tuck = h.values();
+    h.update(ride({worldTime: 2000, activePowerUp: 'AERO'}));
+    assert.ok(Math.abs(h.values().aero - tuck.aero * 0.75) < 1e-9);
+    assert.ok(Math.abs(h.values().draft - tuck.draft * 0.75) < 1e-9,
+        'estimated supertuck draft uses the reduced aero cost');
+    assert.equal(h.draftLabel(), 'Draft (supertuck)');
+    assertBalanced(h);
+});
+
+test('Steamroller uses road-tarmac Crr on every surface, including upgraded gravel/MTB setups', async () => {
+    for (const frame of ['Specialized Tarmac SL8', 'Allied Able', 'Brompton P Line']) {
+        for (const manualSurface of ['Tarmac', 'Dirt', 'Gravel']) {
+            const normal = await powerupSample('POWERUP_NONE', {manualSurface}, frame);
+            const base = normal.values();
+            const baseCrr = Number(normal.fields.querySelector('.surface-crr').textContent.slice(4));
+            const reduction = vm.runInContext('getBikeSetup().crrReduction', normal.sandbox);
+            const expectedCrr = 0.004 - reduction;
+            for (const activePowerUp of ['STEAMROLLER', 7]) {
+                const h = await powerupSample(activePowerUp, {manualSurface}, frame);
+                assert.equal(h.fields.querySelector('.surface-crr').textContent,
+                    `Crr ${expectedCrr.toFixed(4)}`);
+                assert.equal(h.fields.querySelector('.surface-type').textContent, `\u2192 ${manualSurface}`);
+                assert.ok(Math.abs(h.values().rolling - base.rolling * expectedCrr / baseCrr) < 1e-9);
+                for (const key of ['aero', 'draft', 'rider', 'pe', 'ke']) {
+                    assert.equal(h.values()[key], base[key], key);
+                }
+                assert.deepEqual(h.highlighted(), ['rolling']);
+                assertBalanced(h);
+            }
+        }
+    }
+    const unupgraded = await powerupSample('STEAMROLLER', {upgradeLevel: 0, manualSurface: 'Dirt'});
+    assert.equal(unupgraded.fields.querySelector('.surface-crr').textContent, 'Crr 0.0040');
+});
+
+test('Draft van only bolds draft, and activation/expiry reset smoothing and remove old highlights', async () => {
+    const normal = await powerupSample('POWERUP_NONE');
+    for (const activePowerUp of ['DRAFTBOOST', 1]) {
+        const h = await powerupSample(activePowerUp);
+        assert.deepEqual(h.values(), normal.values());
+        assert.deepEqual(h.highlighted(), ['draft']);
+        assert.match(h.fields.querySelector('.powerup-benefit').textContent,
+            /unknown \(unboosted draft unavailable\)/);
+    }
+    const h = await harness();
+    const data = ride({power: 200, draft: 70, speed: 36, grade: 0, powerUp: 'AERO'});
+    h.update({...data, powerUp: 'AERO'});
+    const base = h.values();
+    assert.deepEqual(h.highlighted(), [], 'held powerups are not active');
+    h.update({...data, state: {...data.state, worldTime: 2000, activePowerUp: 'AERO'}});
+    assert.ok(Math.abs(h.values().aero - base.aero * 0.75) < 1e-9);
+    assert.deepEqual(h.highlighted(), ['aero']);
+    assert.match(h.fields.querySelector('.powerup-benefit').textContent, /Powerup saving: \+/);
+    h.update({...data, state: {...data.state, worldTime: 3000, activePowerUp: 'DRAFTBOOST'}});
+    assert.deepEqual(h.values(), base, 'the previous aero reduction does not linger');
+    assert.deepEqual(h.highlighted(), ['draft']);
+    h.update({...data, state: {...data.state, worldTime: 4000, activePowerUp: 15}});
+    assert.deepEqual(h.values(), base);
+    assert.deepEqual(h.highlighted(), []);
+    assert.equal(h.fields.querySelector('.powerup-status').textContent, '');
+    assert.equal(h.fields.querySelector('.powerup-benefit').textContent, '');
+    h.update({...data, state: {...data.state, worldTime: 5000, activePowerUp: 'LIGHTNESS'}});
+    h.update({...data, athlete: {...data.athlete, equipment: null}});
+    assert.deepEqual(h.highlighted(), [], 'unavailable equipment clears powerup highlighting');
+    assert.equal(h.fields.querySelector('.powerup-status').textContent, '');
+    assert.equal(h.fields.querySelector('.powerup-benefit').textContent, '');
+});
+
+test('Anvil never invents added mass and only marks mass categories at -1.5% or steeper', async () => {
+    for (const activePowerUp of ['ANVIL', 8]) {
+        const h = await harness();
+        for (const grade of [-0.015, -0.03, -0.014999, 0, undefined]) {
+            const data = ride({power: 200, draft: 70, grade});
+            h.update(data);
+            const base = h.values();
+            h.update({...data, state: {...data.state, activePowerUp}});
+            assert.deepEqual(h.values(), base);
+            assert.deepEqual(h.highlighted(),
+                grade <= -0.015 ? ['rolling', 'pe', 'ke'] : []);
+            assert.match(h.fields.querySelector('.powerup-status').textContent,
+                grade > -0.015 ? /no added weight/ : /unknown.*not modeled/);
+            assert.match(h.fields.querySelector('.powerup-benefit').textContent,
+                /unknown \(added weight unknown\)/);
+            assertBalanced(h);
+        }
+    }
+});
+
+test('non-physics powerups preserve watts; unknown effects and missing telemetry are explicit', async () => {
+    const base = (await powerupSample('POWERUP_NONE')).values();
+    for (const activePowerUp of ['UNDRAFTABLE', 'NINJA', 'BONUS_XP', 'BONUS_XP_LIGHT',
+        2, 3, 4, 6, 'BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined, null]) {
+        const h = await powerupSample(activePowerUp);
+        assert.deepEqual(h.values(), base);
+        assert.deepEqual(h.highlighted(), []);
+        if (['BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined, null]
+            .includes(activePowerUp)) {
+            assert.match(h.fields.querySelector('.powerup-status').textContent, /not modeled/);
+            assert.match(h.fields.querySelector('.powerup-benefit').textContent, /unknown/);
+        }
+    }
+});
+
+function demand(vals) {
+    return -(vals.aero + vals.rolling + vals.pe + vals.ke + vals.draft);
+}
+
+function assertBenefit(normal, active) {
+    const baseline = demand(normal.values());
+    const adjusted = demand(active.values());
+    const saving = baseline - adjusted;
+    assert.equal(active.fields.querySelector('.powerup-benefit').textContent,
+        `Powerup saving: ${saving >= 0 ? '+' : ''}${saving.toFixed(1)} W ` +
+        `(${baseline.toFixed(1)} \u2192 ${adjusted.toFixed(1)} W)`);
+    return saving;
+}
+
+test('powerup savings compare both models at the same motion, excluding rider power and residual', async () => {
+    for (const activePowerUp of ['LIGHTNESS', 'AERO', 'STEAMROLLER', 0, 5, 7]) {
+        const normal = await powerupSample('POWERUP_NONE', {manualSurface: 'Dirt'});
+        const active = await powerupSample(activePowerUp, {manualSurface: 'Dirt'});
+        assert.ok(assertBenefit(normal, active) > 0);
+        assertBalanced(normal);
+        assertBalanced(active);
+    }
+});
+
+test('baseline demand follows the same smoothing as active demand and includes supertuck draft changes', async () => {
+    const normal = await harness();
+    const active = await harness();
+    for (const state of [
+        {worldTime: 1000, speed: 36, altitude: 10},
+        {worldTime: 2000, speed: 42, altitude: 11},
+        {worldTime: 3000, speed: 48, altitude: 13},
+    ]) {
+        normal.update(ride({...state, power: 200, draft: 70}));
+        active.update(ride({...state, power: 500, draft: 70, activePowerUp: 'AERO'}));
+        assert.ok(assertBenefit(normal, active) > 0,
+            'savings are independent of observed rider power and balance residual');
+    }
+    const tucked = await harness();
+    const boostedTuck = await harness();
+    tucked.update(ride());
+    boostedTuck.update(ride({activePowerUp: 'AERO'}));
+    const saving = assertBenefit(tucked, boostedTuck);
+    assert.ok(Math.abs(saving - Math.abs(tucked.values().aero) * 0.25 * 2 / 3) < 1e-9,
+        'net aero saving accounts for the simultaneous reduction in estimated supertuck draft');
+});
+
+test('powerup comparisons preserve negative demand and a Feather disadvantage downhill, plus zero savings', async () => {
+    const normal = await harness();
+    const active = await harness();
+    const data = ride({altitude: 100, speed: 40, grade: -0.1, power: 200, draft: 0,
+        activePowerUp: 'NINJA'});
+    normal.update(data);
+    active.update(data);
+    const next = {...data.state, worldTime: 2000, altitude: 90, activePowerUp: 'POWERUP_NONE'};
+    normal.update({...data, state: next});
+    active.update({...data, state: {...next, activePowerUp: 'LIGHTNESS'}});
+    assert.ok(demand(normal.values()) < 0);
+    assert.ok(demand(active.values()) < 0);
+    assert.ok(assertBenefit(normal, active) < 0);
+    assert.match(active.fields.querySelector('.powerup-benefit').textContent, /Powerup saving: -/);
+    const stopped = await harness();
+    stopped.update(ride({speed: 0, power: 0, draft: 0, activePowerUp: 'AERO'}));
+    assert.equal(stopped.fields.querySelector('.powerup-benefit').textContent,
+        'Powerup saving: +0.0 W (0.0 \u2192 0.0 W)');
 });

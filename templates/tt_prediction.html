@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/img/favicon.ico" type="image/x-icon">
+    <title>TT Finish Prediction - Zwift Tools</title>
+    <link rel="stylesheet" href="/static/css/tt_pacing.css">
+    <link rel="stylesheet" href="/static/css/tt_prediction.css">
+    <script src="/static/js/tt_prediction.js" defer></script>
+</head>
+<body>
+<main class="container">
+    <div class="header-bar">
+        <div>
+            <a href="/" class="back-link">Back to Tools</a>
+            <h1>TT Finish Prediction</h1>
+            <p class="subtitle">Predicted elapsed-time standings for every signed-up rider, per pen</p>
+        </div>
+        {% include '_rider_header.html' %}
+    </div>
+    <section class="panel">
+        <form id="prediction-form">
+            <div class="form-group">
+                <label for="event-id">Zwift TT event ID</label>
+                <input id="event-id" name="event_id" inputmode="numeric" pattern="[0-9]+" required>
+            </div>
+            <button type="submit" id="predict-button">Predict finishes</button>
+        </form>
+        <p class="prediction-note">Profile FTP is used as critical power (CP), with W' fixed at 20 kJ.
+            First we simulate the course at constant CP. Then CP + 20,000 / that initial time
+            becomes the normalized-power target for the <a href="/tt-pacing">optimal TT pacing planner</a>.
+            This is a single adjustment, not an iterative CP fit or a W' depletion simulation.</p>
+        <p class="prediction-note">Everyone uses the fully upgraded Canyon Speedmax CFR with Cadex 4 Spoke Disc 65 wheels.
+            Solo, near-standing starts; race lead-in, laps and fixed-distance settings are included.
+            No drafting, powerups, equipment overrides, or staggered-start delays are modeled.
+            Signups are a snapshot, not a guarantee of participation. Missing/invalid profiles remain unranked.</p>
+        <p class="prediction-note">Uses the TT planner's race-start geometry, not event-specific startLocation overrides.
+            Large fields can take several minutes; standings update as each rider is calculated.</p>
+    </section>
+    <p id="prediction-status" role="status" aria-live="polite"></p>
+    <p id="prediction-error" role="alert" hidden></p>
+    <div id="prediction-results"></div>
+</main>
+</body>
+</html>

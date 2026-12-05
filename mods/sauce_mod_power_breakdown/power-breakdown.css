@@ -122,6 +122,11 @@ html, body {
     font-weight: 600;
 }
 
+.brk-row.powerup-active .brk-label,
+.brk-row.powerup-active .brk-value {
+    font-weight: 700;
+}
+
 /* Category accents */
 .brk-row.in  .brk-pos { background: #45a86e; }
 .brk-row.out .brk-neg { background: #d1495b; }

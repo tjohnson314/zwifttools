@@ -432,6 +432,114 @@ def api_event_settings(event_id):
         mimetype='application/json', headers={'Cache-Control': 'no-store'})
 
 
+@app.route('/tt-prediction')
+def tt_prediction():
+    return render_template('tt_prediction.html')
+
+
+@app.route('/api/tt-prediction/events/<event_id>')
+def api_tt_prediction_event(event_id):
+    from bike_comparison.tt_prediction import event_course, finite_number
+
+    event_id = _validated_zwift_id(event_id)
+    headers = get_headers()
+    response = _request_with_retry('GET', f'{BASE_URL}/events/{event_id}', headers=headers, timeout=30)
+    _check_zwift_response(response, 'Could not fetch the TT event.')
+    try:
+        event = response.json()
+    except ValueError:
+        raise ZwiftAPIError('Invalid event response from Zwift.', 502) from None
+    if not isinstance(event, dict) or str(event.get('id')) != event_id:
+        raise ZwiftAPIError('Invalid event response from Zwift.', 502)
+    event_type = str(event.get('eventType') or event.get('type') or '').removeprefix('EVENT_TYPE_')
+    if event_type not in ('TIME_TRIAL', 'TT'):
+        raise ZwiftAPIError('Choose an individual time-trial event (TIME_TRIAL).', 400)
+    if event.get('sport') not in (None, 'CYCLING'):
+        raise ZwiftAPIError('Choose a cycling time trial.', 400)
+    subgroups = event.get('eventSubgroups')
+    if not isinstance(subgroups, list) or not subgroups:
+        raise ZwiftAPIError('The event has no available pens.', 502)
+    pens = []
+    for pen in subgroups:
+        if not isinstance(pen, dict):
+            raise ZwiftAPIError('Invalid event pen response from Zwift.', 502)
+        pen_id = _validated_zwift_id(str(pen.get('id')))
+        label = pen.get('subgroupLabel') or pen.get('label') or '?'
+        if isinstance(label, int) and 1 <= label <= 26:
+            label = chr(64 + label)
+        result = {'id': pen_id, 'label': str(label), 'riders': []}
+        try:
+            result['course'] = event_course(event, pen)
+        except ValueError as error:
+            result['error'] = str(error)
+        seen = set()
+        start = 0
+        while True:
+            response = _request_with_retry(
+                'GET', f'{BASE_URL}/events/subgroups/entrants/{pen_id}',
+                headers=headers, params={'participation': 'signed_up', 'registered_before': 0,
+                                         'start': start, 'limit': 100, 'type': 'all'}, timeout=30)
+            _check_zwift_response(response, f'Could not fetch signups for pen {label}.')
+            try:
+                entrants = response.json()
+            except ValueError:
+                raise ZwiftAPIError('Invalid signup response from Zwift.', 502) from None
+            if not isinstance(entrants, list):
+                raise ZwiftAPIError('Invalid signup response from Zwift.', 502)
+            if not entrants:
+                break
+            added = 0
+            for profile in entrants:
+                if not isinstance(profile, dict):
+                    raise ZwiftAPIError('Invalid signup profile from Zwift.', 502)
+                zid = _validated_zwift_id(str(profile.get('id')))
+                if zid in seen:
+                    continue
+                seen.add(zid)
+                added += 1
+                rider = {'zwift_id': zid,
+                         'name': f"{profile.get('firstName') or ''} {profile.get('lastName') or ''}".strip()
+                                 or f'Rider {zid}'}
+                weight, height = _ttt_profile_measurements(profile)
+                rider.update(weight_kg=weight, height_cm=height)
+                try:
+                    rider['cp_w'] = finite_number(profile.get('ftp'), 'Profile FTP / CP')
+                    finite_number(weight, 'Profile weight')
+                    finite_number(height, 'Profile height')
+                except ValueError as error:
+                    rider['error'] = str(error)
+                result['riders'].append(rider)
+            if not added:
+                raise ZwiftAPIError('Signup pagination did not advance; the roster may be incomplete.', 502)
+            start += len(entrants)
+        pens.append(result)
+    response = jsonify({'id': event_id, 'name': event.get('name') or f'Event {event_id}',
+                        'pens': sorted(pens, key=lambda pen: pen['label'])})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/api/tt-prediction/plan', methods=['POST'])
+def api_tt_prediction_plan():
+    from bike_comparison.tt_prediction import load_event_course, predict_finish
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get('course'), dict):
+        return jsonify({'error': 'A course and rider measurements are required.'}), 400
+    try:
+        route = load_event_course(body['course'])
+        result = predict_finish(route, cp_w=body.get('cp_w'), weight_kg=body.get('weight_kg'),
+                                height_cm=body.get('height_cm'))
+    except ValueError as error:
+        return jsonify({'error': str(error)}), 400
+    except OSError:
+        logger.exception('TT prediction geometry/equipment could not be loaded')
+        return jsonify({'error': 'Prediction geometry or equipment is unavailable.'}), 500
+    response = jsonify(result)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 _DIRT_ROSTER_FILE = Path(__file__).parent / 'dirt_s14_roster.json'
 _DIRT_STATS_FILE = Path(__file__).parent / 'dirt_s14_stats.json'
 

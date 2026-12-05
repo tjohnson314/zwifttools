@@ -117,11 +117,28 @@ each 60-rider batch. Authentication stays under
 can serve its worker at `/worker` on its temporary local port. Stats collection
 status and unavailable profiles are reported without breaking the Roster tab.
 
+### TT Finish Prediction
+
+- Open `/tt-prediction` with a cycling `TIME_TRIAL` event ID, or share `?event_id=<id>`.
+- All signed-up riders are fetched with pagination and ranked by predicted elapsed time within each pen.
+- Table powers are displayed to the nearest watt; calculations and API values retain their precision.
+- The standings show finish times, gaps, simulated NP, average power, weight and height; CP, W', target NP and initial CP time remain part of the calculation, not table columns.
+- Profile FTP is CP; every rider has a fixed 20 kJ W'. No 5-/20-minute power fit is used.
+- Simulate the race at constant CP, then use `CP + 20,000 / initial_time_seconds` as the TT planner's normalized-power target, once (no iteration).
+- Everyone uses the level-5 Canyon Speedmax CFR with Cadex 4 Spoke Disc 65 wheels, including its TT-specific aerodynamics, rider height/weight, surface resistance and frame upgrade rewards.
+- Race lead-in and laps are included. A positive distance setting is interpreted as the total distance from race start and takes precedence over laps; unavailable geometry and time-limited events are reported.
+- This is a simple solo estimate, not a W' depletion/physiology model. Drafting, powerups, equipment overrides and staggered-start delays are excluded.
+- Uses the existing TT planner's race-start geometry; event-specific `startLocation` overrides are not modeled. Large fields can take several minutes, with incremental standings.
+- Missing/invalid profile inputs remain visible and unranked; service failures stop calculation with explicitly incomplete standings. Profile inputs and results are not persistently cached.
+
 ### Event Inspector
 
 - Open `/event-inspector` and enter a Zwift event ID, or share `/event-inspector?event_id=5795670`
 - View, copy, or download the full event JSON, including every subgroup, rules, and tags
 - Read per-pen summaries with map/route names, local route measurements, UTC schedules, rider counts, equipment settings, decoded rules, and powerup IDs/percentages
+- Rules show assigned bikes (`bikeHash`) and front/rear wheels (`fwheel_override` / `rwheel_override`) with names and raw hashes, plus TT-bike drafting (`ttbikesdraft`). Matching event/pen equipment is shown once; differing assignments keep their source labels. Unknown hashes and malformed overrides remain visible.
+- Numeric bike/wheel weight, CdA bias, and Crr overrides are summarized separately as custom equipment physics, with their raw values and units retained. `disable_bike_upgrade_physics` is shown as bike upgrades disabled, not as an inferred upgrade level. An explicitly empty/zero `bikeHash` is labeled no frame assigned in the physics summary. Matching event/pen settings appear once; differing sources and malformed overrides remain visible.
+- Equipment names use the packaged Zwift game dictionary snapshot in `zwiftdata/equipment_lookup.json`, with no runtime network lookup. Refresh it with `python tools\refresh_equipment_lookup.py`.
 - Event timestamps accept compact offsets (`+0000`, `-0800`), colon-separated offsets, and `Z`; displayed times are converted to UTC
 - Pens are sorted by label. Event and pen rules/tags remain distinguishable; unknown codes and unspecified settings are not guessed. Account-relative signup/followed-rider fields are labeled as service-account state
 - Rider visibility distinguishes the same pen (`CULLING_SUBGROUP_ONLY`) from the same event across all pens (`CULLING_EVENT_ONLY`)
@@ -140,7 +157,7 @@ status and unavailable profiles are reported without breaking the Roster tab.
 - Each pen includes a route map, elevation profile, timing segments, and numbered arches with configured powerups or fallback pools. Hover an arch for its award or select it to jump to the details table
 - The starting powerup appears first in the route award table as a "Before start" pen award, separate from arch crossings. Without `starting_powerup`, riders spawn with no powerup, even when an arch is at the spawn position; arch overrides and fallback pools do not grant spawn awards. `NO_POWERUPS` still disables starting powerups
 - New York escalators use the same cached race-route zones as Route Explorer, with gold map highlights and elevation bands; hover or expand the escalator list for distances and trainer-slope percentages
-- Previews use each pen's lap count (falling back to the event setting), repeating the route, segments, escalators, and arch crossings with the race lead-in included only once. Missing or zero lap settings show one lap. Distance/time limits and individual pen approaches are not reconstructed. Native disabled-award flags and overlapping arch entities are explicitly marked as uncertain; configured awards remain visible
+- Previews use each pen's lap count (falling back to the event setting), repeating the route, segments, escalators, and arch crossings with the race lead-in included only once. Missing or zero lap settings show one lap. Distance/time limits and individual pen approaches are not reconstructed. Arches with native direction or powerup awards disabled are excluded from the map, profile, and award table unless a matching event or pen `arch_powerup` override exists (including ID 0 for missing IDs). Fallback distributions and starting powerups do not retain these arches. Retained disabled arches and overlapping visible arch entities remain explicitly marked as uncertain
 - A shared finish/start arch at a lap transition is shown once, under the lap being completed, including when cached distances differ slightly due to rounding
 - Arch crossings are shipped in `zwift_routes/arches.json`, so hosting does not require game assets. After updating local route profiles, refresh the arch cache with `python -m tools.extract_zwift_routes --refresh-arches` (optionally `--world world1`); unavailable geometry or arch metadata is reported on the page
 
@@ -387,6 +404,39 @@ During a detected supertuck, the row is labeled **Draft (supertuck)** and replac
 normal draft with one third of the modeled aero drag. The residual uses that same
 replacement. Display smoothing resets on entry/exit so the draft row does not
 retain a previous riding mode's watts.
+
+Power Breakdown reads Sauce's `state.activePowerUp` (not the held powerup).
+Following [Zwift's powerup guide](https://support.zwift.com/powerups-in-zwift-r12N3I_EB)
+and [Zwift Insider](https://zwiftinsider.com/powerups/), Feather reduces rider
+mass by 10%, leaving bike mass unchanged. The reduced rider mass also feeds the
+model's mass-dependent CdA formula, reducing aero drag even on flat roads.
+Aero reduces CdA by 25%.
+[Steamroller](https://zwiftinsider.com/misused-powerups-steamroller/) overrides
+Crr with the road-tire tarmac base value (0.004), regardless of surface or wheel
+type. Existing equipment upgrade reductions are then retained; this interaction
+is an assumption, since the sources do not document upgrades with Steamroller.
+The actual surface remains displayed.
+Draft van uses Sauce's reported draft without an extra multiplier.
+Affected category labels and watts are **bold** while active: aero/rolling/gravity/
+acceleration for Feather, aero for Aero, rolling for Steamroller, and draft for
+the van. Display smoothing resets when the active powerup changes.
+Anvil's weight-dependent added mass is unknown, so it is **not estimated**:
+the overlay warns and bolds the mass-related categories at grades of -1.5% or
+steeper, but retains baseline mass/watts. Speed Boost and Coffee Stop also show
+explicit unmodeled-effect notices. Ghost and XP do not change physics; your own
+Burrito affects riders behind you. Missing or unknown powerup telemetry is
+reported rather than silently treated as no powerup.
+
+While a powerup is active, **Powerup saving** compares modeled wheel-power demand
+without versus with its effects at the same current speed, climb rate, acceleration,
+and measured draft. The values in parentheses are baseline → active demand.
+The comparison includes changes to estimated supertuck draft, uses the same display
+smoothing as the category rows, and excludes rider power and residual (which would
+otherwise force both totals to zero). Positive savings help; negative savings
+indicate a disadvantage, such as a Feather on a descent. Signed demand and savings
+are not clamped. Van, Anvil, Speed Boost, Coffee Stop, and unknown effects show
+**unknown** savings rather than a guessed benefit; Ghost and your own Burrito have
+zero modeled savings. The comparison disappears when no powerup is active.
 
 Nearby Draft interpolates all rider positions, displayed distances, and camera motion at approximately 30 Hz using one shared delayed game timestamp. Playback has a one-second buffer anchored to your position history. New or stale riders wait individually until their history covers the displayed timestamp, without hiding the rest of the group or extrapolating positions. Draft values and radius filtering continue to use the actual telemetry.
 

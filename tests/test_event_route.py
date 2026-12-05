@@ -92,11 +92,11 @@ def test_power_play_cache_has_all_six_power_arches_and_both_bridge_crossings():
     ], [])
     van_arches = [arch for arch in preview["arches"] if arch["effective_id"] in (4, 5, 6, 7, 8, 9, 11)]
     assert [arch["effective_id"] for arch in van_arches] == [4, 5, 11, 6, 7, 11, 8, 9]
-    assert all(arch["awards"] == [("Event tags", "Arch override: Draft Boost (Van) (ID 1)")]
+    assert all(arch["awards"] == [("Event tags", "Arch override: Draft (ID 1)")]
                for arch in van_arches)
     sprints = [arch for arch in preview["arches"] if arch["arch_id"] == 1]
     assert len(sprints) == 2
-    assert all("Default random:" in arch["awards"][0][1] for arch in sprints)
+    assert all(arch["awards"] == [("Event tags", "Feather, Aero, or Draft")] for arch in sprints)
     assert sprints[-1]["distance_km"] == pytest.approx(preview["total_km"], abs=0.0001)
     assert len(preview["segments"]) == 4
 
@@ -108,10 +108,10 @@ def test_grade_checkpoints_show_feathers_and_uncertainty_without_relabeling_id_7
     checkpoints = [arch for arch in preview["arches"] if arch["entity_name"].startswith("Grade")]
     assert len(checkpoints) == 10
     assert all(arch["arch_id"] is None and arch["effective_id"] == 0 for arch in checkpoints)
-    assert all("Feather / Lightweight" in arch["awards"][0][1] and arch["warning"] for arch in checkpoints)
+    assert all("Feather (ID 0)" in arch["awards"][0][1] and arch["warning"] for arch in checkpoints)
     woodland = next(arch for arch in preview["arches"] if arch["arch_id"] == 74)
     assert woodland["name"] == "Woodland Sprint Reverse"
-    assert "Feather / Lightweight" in woodland["awards"][0][1]
+    assert "Feather (ID 0)" in woodland["awards"][0][1]
     finish = next(arch for arch in preview["arches"] if arch["arch_id"] == 77)
     assert "95%" in finish["awards"][0][1]
     assert "overlap" in finish["warning"]
@@ -136,7 +136,7 @@ def test_new_york_escalators_use_same_race_distances_as_surface_map():
 
 @pytest.mark.parametrize("tags,expected", [
     (['arch_powerup="11,8"', 'powerup_percent="1,100"'], "Arch override: Anvil (ID 8)"),
-    (['arch_powerup="74,0"', 'powerup_percent="1,150,5,-50"'], "150%; Aero Boost (Helmet) (ID 5): -50%"),
+    (['arch_powerup="74,0"', 'powerup_percent="1,150,5,-50"'], "150%; Aero (ID 5): -50%"),
     (['arch_powerup="11,123"'], "Unknown powerup (ID 123)"),
     (['arch_powerup="11"'], "Unknown award: unrecognized arch override"),
     (['powerup_percent="1,nope"'], "Unrecognized distribution"),
@@ -150,10 +150,45 @@ def test_disabled_and_conflicting_sources_are_not_silently_merged():
     preview = event_route.build_event_route(4, 2898229208, sources, [])
     arch = next(arch for arch in preview["arches"] if arch["arch_id"] == 11)
     assert arch["awards"] == [("Event tags", "Arch override: Anvil (ID 8)"),
-                              ("Pen tags", "Arch override: Feather / Lightweight (ID 0)")]
+                              ("Pen tags", "Arch override: Feather (ID 0)")]
     disabled = event_route.build_event_route(4, 2898229208, sources, ["NO_POWERUPS"])
     assert all(arch["awards"] == [("Event/pen rules", "Powerups disabled (NO_POWERUPS)")]
                and arch["warning"] is None for arch in disabled["arches"])
+
+
+@pytest.mark.parametrize("tag_sets,rules,expected_ids", [
+    ([], [], [11]),
+    ([("Event tags", ['powerup_percent="8,100"'])], [], [11]),
+    ([("Event tags", ["starting_powerup=8"])], [], [11]),
+    ([("Event tags", ['arch_powerup="99,8"'])], [], [11]),
+    ([("Event tags", ['arch_powerup="12"'])], [], [11]),
+    ([("Event tags", ['arch_powerup="12,8"'])], [], [11, 12]),
+    ([("Pen tags", ['arch_powerup="13,123"'])], [], [11, 13]),
+    ([("Event tags", ['arch_powerup="0,8"'])], [], [11, 0]),
+    ([("Event tags", ['arch_powerup="12,8"']),
+      ("Pen tags", ['arch_powerup="13,0"'])], [], [11, 12, 13]),
+    ([], ["NO_POWERUPS"], [11]),
+])
+def test_native_disabled_arches_require_matching_overrides(monkeypatch, tag_sets, rules, expected_ids):
+    arches = [
+        {"number": number, "effective_id": arch_id, "distance_m": distance,
+         "enabled": enabled, "gives_powerup": gives_powerup}
+        for number, (arch_id, distance, enabled, gives_powerup) in enumerate([
+            (9, 10, False, False),
+            (11, 20, True, True),
+            (0, 20, True, False),
+            (12, 30, False, True),
+            (13, 40, True, False),
+        ], 1)
+    ]
+    monkeypatch.setattr(event_route, "_geometry", lambda *args: {"arches": arches})
+    preview = event_route.build_event_route(1, 1, tag_sets, rules)
+    assert [arch["effective_id"] for arch in preview["arches"]] == expected_ids
+    assert [arch["number"] for arch in preview["arches"]] == list(range(1, len(expected_ids) + 1))
+    if 0 not in expected_ids:
+        assert preview["arches"][0]["warning"] is None
+    assert [arch["number"] for arch in arches] == [1, 2, 3, 4, 5]
+    assert [arch["effective_id"] for arch in event_route.build_event_route(1, 1, [], [])["arches"]] == [11]
 
 
 def test_missing_geometry_and_arch_metadata_are_explicit(monkeypatch):

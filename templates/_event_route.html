@@ -75,7 +75,7 @@
         {% endfor %}
     </svg>
     <h4>Arches and expected powerups</h4>
-    <p class="hint">Missing arch IDs use 0. If event and pen sources differ, each source is evaluated separately; precedence between conflicting sources is not assumed. Yellow markers flag uncertain award locations.</p>
+    <p class="hint">Missing arch IDs use 0. Arches with native direction or powerup awards disabled are omitted unless an event or pen arch-specific override matches their ID. If event and pen sources differ, each source is evaluated separately; precedence between conflicting sources is not assumed. Yellow markers flag uncertain award locations.</p>
     {% if preview.arch_error %}<p class="route-warning" role="status">{{ preview.arch_error }}</p>{% endif %}
     {% if preview.arches or preview.starting_awards %}
     <div class="route-table-wrap">
