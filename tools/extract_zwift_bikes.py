@@ -249,6 +249,9 @@ def build_bike_configs(base: str) -> dict[str, dict]:
             "type": _text(root.find("Type")),
             "year": _inum(root, "Year"),
             "class": _text(root.find("BikeClass")),
+            "halo_bike": (_text(root.find("HaloBike")) or "").lower() == "true",
+            "custom_front_wheel": _norm_ref(_text(root.find("CustomFrontWheelHash")) or ""),
+            "custom_rear_wheel": _norm_ref(_text(root.find("CustomRearWheelHash")) or ""),
             "level_up": _text(root.find("LevelUp")),
             "price": _inum(root, "Price"),
             "level": _inum(root, "Level"),
@@ -306,9 +309,8 @@ def build_component_index(base: str) -> dict[str, bytes]:
     return index
 
 
-def build_wheel_pairings(base: str) -> dict[str, list[str]]:
-    """Map each front-wheel component path -> the rear component path(s) it is
-    paired with, per the game's authoritative ``BikeComponents`` registry.
+def build_wheel_metadata(base: str) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """Return front/rear pairings and path-to-hash aliases from ``BikeComponents``.
 
     Zwift stores some wheelsets as a dedicated front in one folder paired with a
     disc rear in another (e.g. the Zipp 858/Super9 = a 858 front + a Super9 disc
@@ -321,7 +323,7 @@ def build_wheel_pairings(base: str) -> dict[str, list[str]]:
         cfg = read_wad_entries(os.path.join(base, "Bikes", "bikes_config.wad"))
     except Exception as exc:  # noqa: BLE001
         print(f"  wheel pairings: FAILED ({exc})", file=sys.stderr)
-        return {}
+        return {}, {}
     hash_to_path: dict[str, str] = {}
     fronts: list[tuple[str, str]] = []
     for name, data in cfg.items():
@@ -354,7 +356,7 @@ def build_wheel_pairings(base: str) -> dict[str, list[str]]:
             if rear and rear not in rears:
                 rears.append(rear)
         pairings[fp] = rears
-    return pairings
+    return pairings, {path: alias for alias, path in hash_to_path.items()}
 
 
 def _setname_from_loc(name: str | None, brand: str) -> str | None:
@@ -483,6 +485,9 @@ def extract_frames(base: str, configs: dict[str, dict], index: dict[str, bytes])
             "type": cfg.get("type"),
             "year": cfg.get("year"),
             "class": cfg.get("class"),
+            "halo_bike": cfg.get("halo_bike", False),
+            "custom_front_wheel": cfg.get("custom_front_wheel", ""),
+            "custom_rear_wheel": cfg.get("custom_rear_wheel", ""),
             "level_up": cfg.get("level_up"),
             "upgrade_path": _upgrade_path(cfg.get("level_up")),
             "price": cfg.get("price"),
@@ -543,6 +548,7 @@ def _pair_composite_wheels(wheels: dict[str, dict], pairings: dict[str, list[str
                 # Dedicated composite: merge this rear into the front-only group.
                 fgroup["rear"] = g["rear"]
                 fgroup["rear_path"] = rp
+                fgroup["rear_refs"] = g.get("rear_refs", [])
                 merged_name = _setname_from_loc(g["rear"].get("name"), fgroup["brand"])
                 if merged_name:
                     fgroup["model"] = merged_name
@@ -552,6 +558,7 @@ def _pair_composite_wheels(wheels: dict[str, dict], pairings: dict[str, list[str
                 # lone-rear group so the disc variant becomes a full set.
                 g["front"] = fgroup["front"]
                 g["front_path"] = fp
+                g["front_refs"] = fgroup.get("front_refs", [])
                 if set_name:
                     g["model"] = set_name
             break
@@ -565,6 +572,7 @@ def extract_wheels(base: str) -> list[dict]:
     except Exception as exc:  # noqa: BLE001
         print(f"  wheels: FAILED ({exc})", file=sys.stderr)
         return []
+    pairings, aliases = build_wheel_metadata(base)
     wheels: dict[str, dict] = {}
     for ename, data in entries.items():
         low = ename.lower()
@@ -588,9 +596,15 @@ def extract_wheels(base: str) -> list[dict]:
         group = wheels.setdefault(key, {"brand": brand, "model": model})
         group[side] = comp
         group[f"{side}_path"] = _norm_ref(ename)
+        text = data.decode("utf-8", "replace") if _looks_xml(data) else decrypt(data)
+        root = ET.fromstring(text)
+        model = _text(root.find("Model"))
+        group[f"{side}_refs"] = sorted({
+            _norm_ref(ref) for ref in (ename, model, aliases.get(_norm_ref(ename))) if ref
+        })
 
     # Combine cross-folder front/rear halves (disc wheelsets) into single sets.
-    _pair_composite_wheels(wheels, build_wheel_pairings(base))
+    _pair_composite_wheels(wheels, pairings)
 
     out = []
     for key in sorted(wheels):
@@ -606,6 +620,8 @@ def extract_wheels(base: str) -> list[dict]:
             "level": src.get("level"),
             "front": front,
             "rear": rear,
+            "front_refs": w.get("front_refs", []),
+            "rear_refs": w.get("rear_refs", []),
             "pair_weight_g": _sum(p.get("weight_g") for p in parts),
             "pair_cda_bias": _sum(p.get("cda_bias") for p in parts),
             "pair_weight_g_v2": _sum(p.get("weight_g_v2") for p in parts),

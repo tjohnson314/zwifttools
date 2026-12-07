@@ -112,6 +112,83 @@ def test_bike_extraction_preserves_localized_variants_and_their_components(monke
     assert "LOC_MISSING" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("reference_kind", ["xml", "model", "alias"])
+@pytest.mark.parametrize("bike_kind", ["halo", "integrated", "shared"])
+def test_custom_wheel_extraction_drives_ownership(
+        monkeypatch, tmp_path, db, reference_kind, bike_kind):
+    from tools import extract_zwift_bikes as extractor
+
+    wheel_dir = "bikes/Wheels/Test/Custom"
+    refs = {
+        "xml": [f"{wheel_dir}/{side}.xml" for side in ("Front", "Rear")],
+        "model": [f"{wheel_dir}/Model{side}.gde" for side in ("Front", "Rear")],
+        "alias": [f"bikes/Legacy/{side}.gde" for side in ("Front", "Rear")],
+    }
+    front_ref, rear_ref = refs[reference_kind]
+    config = f"""<Bike><Make>Test</Make><Name>Custom</Name><Type>STANDARD</Type>
+        <HaloBike>{str(bike_kind == 'halo').upper()}</HaloBike>
+        <Frame>data/bikes/Frames/TestBike/frame.xml</Frame>
+        <CustomFrontWheelHash>data/{front_ref}</CustomFrontWheelHash>
+        <CustomRearWheelHash>{rear_ref}</CustomRearWheelHash></Bike>""".encode()
+    registry = "<bikeComponents>" + "".join(
+        f'<bikeComponent type="{side.upper()}_WHEEL" filePath="{refs["xml"][i]}" '
+        f'overrideHashName="{refs["alias"][i]}" pairingHashes="{refs["alias"][1]}"/>'
+        for i, side in enumerate(("Front", "Rear"))
+    ) + "</bikeComponents>"
+    entries = {
+        "bikes/TestBikeConfig.xml": config,
+        "bikes/Components/BikeComponents.xml": registry.encode(),
+    }
+    if bike_kind == "shared":
+        entries["bikes/SecondBikeConfig.xml"] = config
+    wheel_name = "LOC_BIKE_TEST" if bike_kind == "integrated" else "LOC_WHEELNAME_TEST"
+    wheels = {
+        refs["xml"][i]: f"""<Component><Name>{wheel_name}</Name>
+            <Model>{refs["model"][i]}</Model><WeightGrams>500</WeightGrams>
+            <CdABias>-0.001</CdABias></Component>""".encode()
+        for i in range(2)
+    }
+    monkeypatch.setattr(extractor, "read_wad_entries", lambda path:
+                        {"Localization/Localization.xml": b"<ZL></ZL>"}
+                        if path.endswith("global.wad") else
+                        wheels if path.endswith("data.wad") else entries)
+    monkeypatch.setattr(extractor, "decrypt", lambda data: data.decode())
+    configs = extractor.build_bike_configs("assets")
+    frames = extractor.extract_frames("assets", configs, {
+        "bikes/frames/testbike/frame.xml":
+            b"<Component><WeightGrams>1000</WeightGrams><CdABias>0</CdABias></Component>",
+    })
+    extracted_wheels = extractor.extract_wheels("assets")
+    (tmp_path / "game_frames.json").write_text(json.dumps(frames))
+    (tmp_path / "game_wheels.json").write_text(json.dumps(extracted_wheels))
+    (tmp_path / "game_upgrades.json").write_text(json.dumps({
+        "levelup_configs": db.upgrade_definitions,
+    }))
+    monkeypatch.setattr(BikeDatabase, "DATA_DIR", tmp_path)
+    database = BikeDatabase()
+
+    wheel_id, wheel = next(iter(database.wheels.items()))
+    assert wheel["wheelownerframeid"] == (None if bike_kind == "shared" else "TestBike")
+    assert database.get_bike_stats("TestBike", wheel_id) is not None
+    if bike_kind == "shared":
+        assert database.get_bike_stats("SecondBike", wheel_id) is not None
+    else:
+        assert {wid for fid, wid in database.bikes if fid == "TestBike"} == {wheel_id}
+        assert database.get_bike_stats("TestBike", None) is None
+
+
+def test_missing_halo_wheel_reference_is_an_explicit_error(monkeypatch, db):
+    read_json = db._read_json
+    frames = read_json(db.GAME_FRAMES)
+    baracchi = next(frame for frame in frames if frame.get("folder") == "CerveloBaracchi")
+    baracchi["custom_front_wheel"] = "bikes/missing.xml"
+    monkeypatch.setattr(BikeDatabase, "_read_json", lambda self, name:
+                        frames if name == db.GAME_FRAMES else read_json(name))
+
+    with pytest.raises(ValueError, match="Missing custom wheelset for Halo bike: CerveloBaracchi"):
+        BikeDatabase()
+
+
 def test_frame_selector_api_uses_game_variant_names(monkeypatch, db):
     import app as app_module
 
@@ -220,6 +297,20 @@ def test_known_off_road_wheels_publish_the_correct_compatibility(db):
     for (brand, model), frame_type in _WHEEL_FRAME_TYPES.items():
         wheel = db.wheels[_slug(f"{brand}{model}")]
         assert wheel["wheelfitsframe"] == frame_type
+
+
+def test_baracchi_only_accepts_its_dedicated_wheels(db):
+    frame_id = "CerveloBaracchi"
+    wheel_id = "zippzippcervelobaracchi"
+
+    assert db.wheels[wheel_id]["wheelownerframeid"] == frame_id
+    assert {wid for fid, wid in db.bikes if fid == frame_id} == {wheel_id}
+    assert db.get_bike_stats(frame_id, wheel_id) is not None
+    assert db.get_bike_stats(frame_id, None) is None
+    for other_id in db.wheels:
+        if other_id != wheel_id:
+            assert db.get_bike_stats(frame_id, other_id) is None
+    assert db.get_bike_stats("Zwift_Carbon", wheel_id) is None
 
 
 def test_fixed_wheels_remain_exclusive_to_their_owner(db):

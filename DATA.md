@@ -102,6 +102,15 @@ This also corrects previously overwritten base-bike stats. Refresh with
 `python tools\extract_zwift_bikes.py --out zwiftdata` (or force the full pipeline
 at an already-extracted client version).
 
+The extractor also retains `HaloBike`, `CustomFrontWheelHash`, and
+`CustomRearWheelHash` as `halo_bike`, `custom_front_wheel`, and
+`custom_rear_wheel`. Wheel records expose normalized `front_refs` and `rear_refs`
+covering component XML paths, model paths, and registry `overrideHashName` aliases.
+`BikeDatabase` matches these references to derive exclusive wheel ownership for
+Halo bikes and uniquely referenced bike-integrated (`LOC_BIKE_*`) wheelsets;
+there is no manually maintained frame-to-wheel mapping. Shared non-Halo
+wheelsets remain non-exclusive. A missing Halo wheelset is an explicit load error.
+
 `BikeDatabase` excludes bikes whose frame component's effective weight is exactly
 zero from allowed selections and calculations. The component's `weight_g_v2`
 takes precedence when present, otherwise `weight_g` is used. This checks the
@@ -1035,6 +1044,10 @@ Renders `bike_comparison.html`.
 - `wheelmake + wheelmodel` → `name`
 - `wheelaero`, `wheelweight`, `wheelfitsframe`, `wheellevel`
 - Prepends a synthetic `(Built-in wheels)` entry for fixed-wheel frames
+
+Halo wheelsets expose `exclusiveFrameId` and are restricted to their owning
+frame in both the shared bike selector and backend validation. This includes
+the Cervelo Baracchi, which only accepts its dedicated Zipp Baracchi wheelset.
 
 ### `GET /api/my_profile?zwift_id=<id>` / `GET /api/profiles/<id>`
 

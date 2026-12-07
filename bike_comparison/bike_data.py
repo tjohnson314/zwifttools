@@ -56,18 +56,6 @@ _GAME_TYPE_TO_FRAME_TYPE = {
     'RECUMBENT': 'Standard',
 }
 
-# Halo wheelsets are valid only with their owning frame, never as standalone
-# wheelsets. Most use LOC_BIKE_* records; the Zwift Concept has a dedicated
-# LOC_WHEELNAME_* record instead.
-_FIXED_WHEEL_OWNERS = {
-    ('Brompton', 'PLine'): 'BromptonPLine2025',
-    ('Cannondale', 'CannondalePong'): 'CannondalePong',
-    ('Pinarello', 'PinarelloEspada'): 'PinarelloEspada',
-    ('Roval', 'RovalProject74'): 'SpecializedProject74',
-    ('Zwift', 'Zwift_Concept'): 'Zwift_Concept',
-    ('Zwift', 'Zwift_Concept_Gold'): 'Zwift_Concept_Gold',
-}
-
 _WHEEL_FRAME_TYPES = {
     ('Cadex', 'Cadex_AR35'): 'Gravel',
     ('Enve', 'EnveG23'): 'Gravel',
@@ -206,6 +194,9 @@ class BikeDatabase:
                 'framecrr_reduction_stages': [resistance for _, _, resistance in effects],
                 'frameyear': fr.get('year'),
                 'frameclass': fr.get('class'),
+                'halo_bike': fr.get('halo_bike', False),
+                'custom_front_wheel': fr.get('custom_front_wheel'),
+                'custom_rear_wheel': fr.get('custom_rear_wheel'),
             }
 
     def _load_wheels(self):
@@ -215,8 +206,20 @@ class BikeDatabase:
         for wh in raw:
             if not isinstance(wh, dict):
                 continue
-            owner_frame_id = _FIXED_WHEEL_OWNERS.get((wh.get('brand'), wh.get('model')))
             is_integrated_wheel = str(wh.get('name') or '').startswith('LOC_BIKE_')
+            matching_frames = [
+                frame for frame in self.frames.values()
+                if frame.get('custom_front_wheel') in wh.get('front_refs', [])
+                and frame.get('custom_rear_wheel') in wh.get('rear_refs', [])
+            ]
+            if len(matching_frames) > 1 and any(frame['halo_bike'] for frame in matching_frames):
+                raise ValueError(f"Shared custom wheelset on a Halo bike: {wh.get('model')}")
+            owner_frame_id = (
+                matching_frames[0]['frameid']
+                if len(matching_frames) == 1
+                and (matching_frames[0]['halo_bike'] or is_integrated_wheel)
+                else None
+            )
             # Keep mapped fixed-wheel bike configurations, but record their
             # sole legal owner. Other bike-integrated wheels remain unavailable
             # because they do not belong to a supported fixed-wheel configuration.
@@ -256,6 +259,10 @@ class BikeDatabase:
                 'wheelcda_bias_tt': (wh.get('pair_cda_bias_tt')
                                      if wh.get('pair_cda_bias_tt') is not None else cda_bias),
             }
+        for frame in self.frames.values():
+            if frame['halo_bike'] and not any(
+                    wheel['wheelownerframeid'] == frame['frameid'] for wheel in self.wheels.values()):
+                raise ValueError(f"Missing custom wheelset for Halo bike: {frame['frameid']}")
 
     @staticmethod
     def _wheel_fits_frame(frame: dict, wheel: dict) -> bool:
