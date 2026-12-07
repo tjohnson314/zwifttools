@@ -31,12 +31,11 @@ async function harness(settings = {}) {
     let pagehide;
     const rpc = {
         async getAthlete() { return ride().athlete; },
-        async getGameConnectionStatus() { return {connected: true}; },
-        async getWorkoutStatus() { return null; },
-        async getGroupsData() { return [{athletes: [{athleteId: 1}]}]; },
+        async getEventSubgroup() { return {eventId: 456}; },
+        async getEvent() { return {eventType: 'RACE'}; },
     };
     const sandbox = vm.createContext({
-        MODEL, createBikeResolver,
+        MODEL, createBikeResolver, initialData: ride(),
         Surface: {preload() {}, lookupStyle() { return {style: 'NORMAL'}; }},
         Common: {enableSentry() {}, settingsStore: {
             setDefault() {}, get(key) {
@@ -51,7 +50,7 @@ async function harness(settings = {}) {
         console: {error() {}},
     });
     vm.runInContext(source, sandbox);
-    vm.runInContext('main()', sandbox);
+    vm.runInContext('selfData = initialData; main()', sandbox);
     await new Promise(resolve => setImmediate(resolve));
     return {
         sandbox, rpc, update, fields, timers, cleared, pagehide,
@@ -66,7 +65,8 @@ async function harness(settings = {}) {
 }
 
 function ride(overrides = {}) {
-    return {athleteId: 1, athlete: {weight: 75, height: 183, equipment: {cycling: {
+    return {athleteId: 1, eventSubgroupId: 123,
+        athlete: {weight: 75, height: 183, equipment: {cycling: {
         frame: {name: 'Specialized Tarmac SL8'},
         wheelFront: {name: 'Princeton Wake 6560 Lava', imageName: 'Wheel_PrincetonCarbonWorksWake6560Red'},
         wheelRear: {name: 'Princeton Wake 6560 Lava', imageName: 'Wheel_PrincetonCarbonWorksWake6560Red'},
@@ -76,8 +76,7 @@ function ride(overrides = {}) {
 }
 
 function context(overrides = {}) {
-    return {eventId: null, workoutStatus: null, groups: [{athletes: [{athleteId: 1}]}],
-        banded: false, ...overrides};
+    return {eventId: 123, groupWorkout: false, ...overrides};
 }
 
 test('supertuck thresholds use raw game speed, grade, power, and exactly zero draft', async () => {
@@ -138,24 +137,26 @@ test('equipment refresh failures and missing profiles are visible and recover on
     assert.equal(h.fields.querySelector('.equipment-status').textContent, '');
 });
 
-test('TT/MTB frames, workouts including free-ride blocks, and unbanded packs cannot supertuck', async () => {
+test('TT/MTB frames, workout events, and free rides cannot supertuck', async () => {
     const {detects} = await harness();
     const setup = {frame: {type: 'Standard'}};
     for (const type of ['TT', 'MTB']) {
         assert.equal(detects(ride(), {frame: {type}}, context()), false);
     }
-    for (const workoutStatus of [{info: {}}, {state: {isFinished: false}},
-        {state: {isPaused: true, isFinished: false}}]) {
-        assert.equal(detects(ride({workoutZone: null}), setup, context({workoutStatus})), false);
-    }
+    assert.equal(detects(ride({workoutZone: null}), setup, context({groupWorkout: true})), false);
     assert.equal(detects(ride({workoutZone: 1}), setup, context()), false);
-    assert.equal(detects(ride(), setup, context({workoutStatus: {state: {isFinished: true}}})), true);
-    const pack = [{athletes: [{athleteId: 1}, {athleteId: 2}]}];
-    assert.equal(detects(ride(), setup, context({groups: pack})), false);
-    assert.equal(detects(ride(), setup, context({groups: pack, banded: true})), true);
-    assert.equal(detects(ride({draft: 1}), setup, context({groups: pack, banded: true})), false);
-    assert.equal(detects(ride(), setup, context({groups: []})), false);
+    assert.equal(detects({...ride(), eventSubgroupId: null}, setup, context({eventId: null})), false);
     assert.equal(detects(ride(), setup, null), false);
+});
+
+test('zero draft qualifies regardless of group membership, but drafting still prevents supertucking', async () => {
+    const {detects} = await harness();
+    const setup = {frame: {type: 'Standard'}};
+    const pack = [{athletes: [{athleteId: 1}, {athleteId: 2}]}];
+    for (const groups of [pack, [], undefined]) {
+        assert.equal(detects(ride(), setup, context({groups})), true);
+        assert.equal(detects(ride({draft: 1}), setup, context({groups})), false);
+    }
 });
 
 test('supertuck draft is one third of aero drag, balances the residual, and resets on entry/exit', async () => {
@@ -180,52 +181,75 @@ test('supertuck draft is one third of aero drag, balances the residual, and rese
     assert.equal(h.values().draft, 90 * (1 - Math.exp(-1 / 3)));
 });
 
-test('banded event rules are loaded and stale or failed context never produces a supertuck', async () => {
+test('event context refreshes without group data and stale context never produces a supertuck', async () => {
     const h = await harness();
-    const data = {...ride(), eventSubgroupId: 123};
+    const data = {...ride(), eventSubgroupId: 789};
     h.update(data);
     assert.equal(h.draftLabel(), 'Draft');
-    h.rpc.getGroupsData = async () => [{athletes: [{athleteId: 1}, {athleteId: 2}]}];
+    let groupCalls = 0;
+    h.rpc.getGroupsData = async () => {
+        groupCalls++;
+        throw new Error('Group data unavailable');
+    };
     h.rpc.getEventSubgroup = async id => {
-        assert.equal(id, 123);
-        return {eventId: 456, rulesSet: []};
+        assert.equal(id, 789);
+        return {eventId: 456};
     };
     h.rpc.getEvent = async id => {
         assert.equal(id, 456);
-        return {rulesSet: ['RUBBERBANDING']};
+        return {eventType: 'RACE'};
     };
     await h.refresh();
     h.update(data);
     assert.equal(h.draftLabel(), 'Draft (supertuck)');
-    h.rpc.getWorkoutStatus = async () => { throw new Error('Game connection unavailable'); };
     await h.refresh();
     h.update(data);
-    assert.equal(h.draftLabel(), 'Draft');
-    assert.equal(h.values().draft, 0);
-    assert.match(h.fields.querySelector('.supertuck-status').textContent, /Game connection unavailable/);
+    assert.equal(h.draftLabel(), 'Draft (supertuck)');
+    assert.equal(h.fields.querySelector('.supertuck-status').textContent, '');
+    assert.equal(groupCalls, 0);
 });
 
-test('disabled or disconnected Game Connection reports the remedy and recovers when connected', async () => {
+test('event-only detection needs no Game Connection and excludes group workout free-ride blocks', async () => {
     const h = await harness();
     const data = ride();
+    h.rpc.getGameConnectionStatus = async () => { assert.fail('Game Connection must not be queried'); };
+    h.rpc.getWorkoutStatus = async () => { assert.fail('Workout status must not be queried'); };
+    await h.refresh();
     h.update(data);
     assert.equal(h.draftLabel(), 'Draft (supertuck)');
 
-    h.rpc.getGameConnectionStatus = async () => ({connected: false, state: 'disabled'});
-    h.rpc.getWorkoutStatus = async () => { throw new Error('Invalid handler name: getWorkoutStatus'); };
+    const workout = {...ride({worldTime: 2000, workoutZone: null}), eventSubgroupId: 789};
+    h.rpc.getEventSubgroup = async () => ({eventId: 987, rubberbanding: true});
+    h.rpc.getEvent = async () => ({eventType: 'GROUP_WORKOUT'});
+    h.update(workout);
+    await h.refresh();
+    h.update(workout);
+    assert.equal(h.draftLabel(), 'Draft');
+    assert.equal(h.values().draft, 0);
+    assert.equal(h.fields.querySelector('.supertuck-status').textContent, '');
+
+    const freeRide = {...ride({worldTime: 3000}), eventSubgroupId: null};
+    h.update(freeRide);
+    h.rpc.getEventSubgroup = async () => { assert.fail('Free rides have no event'); };
+    h.rpc.getEvent = async () => { assert.fail('Free rides have no event'); };
+    h.rpc.getGroupsData = async () => { assert.fail('Free rides need no group lookup'); };
+    await h.refresh();
+    h.update(freeRide);
+    assert.equal(h.draftLabel(), 'Draft');
+    assert.equal(h.fields.querySelector('.supertuck-status').textContent, '');
+});
+
+test('event metadata failures disable detection and recover on retry', async () => {
+    const h = await harness();
+    const data = {...ride(), eventSubgroupId: 789};
+    h.update(data);
+    h.rpc.getEventSubgroup = async () => ({eventId: 987, rubberbanding: true});
+    h.rpc.getEvent = async () => ({});
     await h.refresh();
     h.update(data);
     assert.equal(h.draftLabel(), 'Draft');
-    assert.equal(h.values().draft, 0);
-    assert.match(h.fields.querySelector('.supertuck-status').textContent,
-        /Enable Game Connection in Sauce Settings > General, then restart Sauce/);
-
-    h.rpc.getGameConnectionStatus = async () => ({connected: false, state: 'waiting'});
-    await h.refresh();
-    assert.match(h.fields.querySelector('.supertuck-status').textContent, /Game Connection not connected/);
-
-    h.rpc.getGameConnectionStatus = async () => ({connected: true});
-    h.rpc.getWorkoutStatus = async () => null;
+    assert.match(h.fields.querySelector('.supertuck-status').textContent, /Event type unavailable/);
+    h.rpc.getEvent = async () => ({eventType: 'GROUP_RIDE'});
     await h.refresh();
     h.update(data);
     assert.equal(h.draftLabel(), 'Draft (supertuck)');

@@ -131,33 +131,18 @@ async function refreshSupertuckContext() {
     contextRefreshing = true;
     const eventId = selfData?.eventSubgroupId ?? null;
     try {
-        const connection = await Common.rpc.getGameConnectionStatus();
-        if (connection?.state === 'disabled') {
-            throw new Error('Enable Game Connection in Sauce Settings > General, then restart Sauce');
-        }
-        if (!connection?.connected) {
-            throw new Error(`Game Connection not connected${connection?.error ? `: ${connection.error}` : ''}`);
-        }
-        const [workoutStatus, groups] = await Promise.all([
-            Common.rpc.getWorkoutStatus(),
-            Common.rpc.getGroupsData(),
-        ]);
-        if (!Array.isArray(groups)) throw new Error('Rider group data unavailable');
         if (!cachedEvent || cachedEvent.id !== eventId) {
-            let banded = false;
+            let groupWorkout = false;
             if (eventId != null) {
                 const subgroup = await Common.rpc.getEventSubgroup(eventId);
-                if (!subgroup) throw new Error('Event rules unavailable');
-                banded = subgroup.rubberbanding || subgroup.rulesSet?.includes('RUBBERBANDING');
-                if (!banded && subgroup.eventId != null) {
-                    const event = await Common.rpc.getEvent(subgroup.eventId);
-                    if (!event) throw new Error('Event rules unavailable');
-                    banded = event.rubberbanding || event.rulesSet?.includes('RUBBERBANDING');
-                }
+                if (subgroup?.eventId == null) throw new Error('Event rules unavailable');
+                const event = await Common.rpc.getEvent(subgroup.eventId);
+                if (!event?.eventType) throw new Error('Event type unavailable');
+                groupWorkout = event.eventType === 'GROUP_WORKOUT';
             }
-            cachedEvent = {id: eventId, banded: Boolean(banded)};
+            cachedEvent = {id: eventId, groupWorkout};
         }
-        supertuckContext = {eventId, workoutStatus, groups, banded: cachedEvent.banded};
+        supertuckContext = {eventId, groupWorkout: cachedEvent.groupWorkout};
         contextError = null;
         els.supertuckStatus.textContent = '';
     } catch (error) {
@@ -173,17 +158,15 @@ async function refreshSupertuckContext() {
 
 function isSupertucking(data, setup, context) {
     const state = data.state;
-    if (!state || !context || context.eventId !== (data.eventSubgroupId ?? null)) return false;
+    if (!state || !context || context.eventId == null || context.groupWorkout ||
+        context.eventId !== (data.eventSubgroupId ?? null)) return false;
     if (!Number.isFinite(state.speed) || state.speed < 58 ||
         !Number.isFinite(state.grade) || state.grade > -0.03 ||
         !Number.isFinite(state.power) || state.power >= 11 || state.draft !== 0) return false;
     const frameType = (setup.frame.type || '').toUpperCase();
     if (frameType === 'TT' || frameType === 'MTB') return false;
-    if (state.workoutZone ||
-        (context.workoutStatus && !context.workoutStatus.state?.isFinished)) return false;
-    const group = context.groups.find(item =>
-        item.athletes.some(athlete => String(athlete.athleteId) === String(data.athleteId)));
-    return context.banded || Boolean(group && group.athletes.length === 1);
+    if (state.workoutZone) return false;
+    return true;
 }
 
 function getPowerup(state) {
