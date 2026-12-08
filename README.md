@@ -8,6 +8,66 @@ A web app for analyzing Zwift rides. Includes **Bike Comparison**, **Race Replay
 
 ## Features
 
+### Personal activity export
+
+With `ZWIFT_USERNAME` and `ZWIFT_PASSWORD` set in the terminal, download your
+account's activities starting **with** the Repack Rush activity on August 13
+(ID `2204324802087403552`):
+
+```powershell
+python tools\fetch_zwift_activities.py
+```
+
+Use `--since-activity <id>` for another inclusive starting activity, or
+`--output <directory>` to choose a destination. The script verifies the anchor
+belongs to the authenticated account and uses its exact start timestamp, not
+an assumed year or midnight cutoff. It scans the entire activity feed to avoid
+depending on ordering or server page-size limits.
+
+The default destination is `..\coaching` alongside the `zwifttools` repository
+(the `coaching` folder under `Zwift`), resolved relative to the script rather
+than the terminal's working directory. It is outside this repository.
+`activities.json` contains the selected raw summaries; `activities\<id>` contains
+the raw activity details, full-resolution `telemetry.json`, and original
+`activity.fit` bytes where supplied by Zwift. Raw listing pages and the current
+profile snapshot are also retained. No data values are clipped or normalized.
+These files contain personal data; keep the export private.
+
+Requests are sequential and paced, with token renewal and rate-limit backoff.
+Rerun the same command after interruption to reuse downloaded activity files
+and refresh the listing. Errors stop the run with a nonzero exit code.
+`manifest.json` stays incomplete until every selected activity has been
+processed; a complete manifest can still report unavailable telemetry/FIT
+files, with reasons and counts. Missing full-resolution telemetry is never
+silently replaced by the reduced-resolution file. Credentials and tokens are
+not written to the export.
+
+Extract peak power offline from that completed download:
+
+```powershell
+python tools\export_peak_power.py
+```
+
+This writes `peak_power.csv` (best power at each duration, with the source
+activity) and `activity_peak_power.csv` (one row per activity and duration)
+to `Zwift\coaching` by default. `--input <directory>` selects another download;
+`--output <directory>` changes the CSV destination. No credentials or network
+access are needed. All downloaded activities are included, not just 90 days.
+
+The exporter and Power Dashboard share the duration list (1 second to 2 hours)
+and prefix-sum rolling-average calculation. CSV watts retain full calculation
+precision rather than the dashboard's display rounding; negative or unusually
+high values are not clipped. Blank powers mean an activity is shorter than
+the requested duration, not zero watts. Ties in the overall curve retain the
+first activity in the download manifest.
+
+Like the dashboard, windows count each power sample as one second, even across
+timestamp gaps. The exporter warns when timestamps are irregular and does not
+interpolate or fill gaps. Non-finite/invalid power fails the export rather than
+silently replacing samples; declared unavailable telemetry and empty power
+arrays are explicitly reported as skipped. Other missing files or an incomplete
+download fail the export.
+
 ### Feature documentation videos
 
 The optional [local video framework](tools/feature_videos/README.md) creates
