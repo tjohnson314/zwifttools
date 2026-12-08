@@ -55,6 +55,8 @@ test('no-drafting replay initializes raw draft samples and shows race efficiency
     ) + '}', context);
     context.initRaceData({
         no_drafting: true, min_time: 0, finish_line_km: 1,
+        equipment_physics: 'Event-assigned equipment: 3.970 kg',
+        physics_warnings: ['Settings warning'],
         riders: [{
             rank: 1, name: 'Rider', time_sec: [0, 1, 2], distance_km: [0, .01, .02],
             altitude_m: [], speed_kmh: [], power_watts: [], hr_bpm: [],
@@ -67,6 +69,8 @@ test('no-drafting replay initializes raw draft samples and shows race efficiency
     assert.equal(series[2], 1200);
     assert.equal(elements.get('efficiency-panel').style.display, 'block');
     assert.equal(rendered, true);
+    assert.equal(elements.get('efficiency-subtitle').textContent,
+        'Event-assigned equipment: 3.970 kg. Settings warning');
 });
 
 test('current draft renders raw signed watts, sorts numerically, and leaves missing data last', () => {

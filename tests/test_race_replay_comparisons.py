@@ -175,6 +175,39 @@ def test_comparison_data_errors_are_explicit(comparison_api, monkeypatch, caplog
     assert 'Cannot compare race test' in caplog.text
 
 
+def test_segment_draft_uses_assigned_physics_instead_of_recorded_surface_crr(comparison_api, monkeypatch):
+    from bike_comparison.physics import rider_cda
+    from race_replay.event_physics import resolve_event_equipment
+
+    client, race, segments = comparison_api
+    equipment = resolve_event_equipment([
+        'bike_grams=1970', 'bike_cda_bias=-.0048',
+        'front_wheel_grams=900', 'rear_wheel_grams=1100',
+        'front_wheel_cda_bias=-.01', 'rear_wheel_cda_bias=-.008',
+        'front_wheel_crr=.006', 'rear_wheel_crr=.006', 'disable_bike_upgrade_physics',
+    ], app_module._get_efficiency_setup())
+    monkeypatch.setattr(app_module, '_race_equipment_profiles', lambda _: ({'test': equipment}, []))
+    segments.append({
+        'segment_id': '1:7', 'name': 'Sprint', 'pass': 1, 'lap': 1,
+        'start_distance_km': .005, 'end_distance_km': .105,
+        'latlng': [[0, 0], [100 / 111_320, 0]],
+    })
+    solo_power = .5 * 1.226 * (rider_cda(1.8, 75) - .0228) * 1000 + .006 * 78.97 * 9.81 * 10
+    times = np.arange(13)
+    frame = pd.DataFrame({
+        'time_sec': times, 'distance_km': times / 100,
+        'lat': (times * 10 - 5) / 111_320, 'lng': 0,
+        'power_watts': solo_power, 'speed_kmh': 36, 'altitude_m': 0, 'crr': .004,
+    })
+    race.riders = [rider(frame, finish=11)]
+    response = client.get('/api/race/comparisons/test')
+    assert response.status_code == 200
+    traversals = response.get_json()['riders'][0]['traversals']
+    assert len(traversals) == 1
+    assert traversals[0]['avg_draft_watts'] == pytest.approx(0, abs=1e-8)
+    assert (race.riders[0].data['crr'] == .004).all()
+
+
 @pytest.mark.parametrize('offset,expected_count', [(25, 1), (55, 0)])
 def test_known_race_course_uses_replay_gps_corridor_for_interior_gates(
     comparison_api, offset, expected_count,

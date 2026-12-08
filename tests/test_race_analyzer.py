@@ -372,5 +372,46 @@ class TestAnalysisApi(unittest.TestCase):
         self.assertIn(f"{ra.EFFORT_MIN_RESERVE_J / 1000:g} kJ", html)
 
 
+def test_grid_uses_each_riders_assigned_equipment_and_crr():
+    import app as app_module
+    from race_replay.event_physics import resolve_event_equipment
+
+    equipment = resolve_event_equipment([
+        'bike_grams=1970', 'bike_cda_bias=-.0048',
+        'front_wheel_grams=900', 'rear_wheel_grams=1100',
+        'front_wheel_cda_bias=-.01', 'rear_wheel_cda_bias=-.008',
+        'front_wheel_crr=.006', 'rear_wheel_crr=.006', 'disable_bike_upgrade_physics',
+    ], app_module._get_efficiency_setup())
+    race = make_race(n=2)
+    for rider in race.riders:
+        rider.data['crr'] = .004
+    grid = ra.build_race_grid(race, 8, 0, rider_equipment={1: equipment})
+    np.testing.assert_allclose(grid.mass_kg, [73.97, 78])
+    np.testing.assert_allclose(grid.mass_power[0, 100:200], .006 * 73.97 * 9.81 * BASE_SPEED)
+    np.testing.assert_allclose(grid.mass_power[1, 100:200], .004 * 78 * 9.81 * BASE_SPEED)
+    assert abs(grid.cda[0] - grid.cda[1] + .0228) < 1e-12
+
+
+def test_analysis_grid_is_rebuilt_when_event_settings_change(monkeypatch):
+    import app as app_module
+    from race_replay.event_physics import resolve_event_equipment
+
+    race_id = 'race_data_equipment_test'
+    race = make_race(n=2)
+    reference = app_module._get_efficiency_setup()
+    profile = resolve_event_equipment([], reference)
+    monkeypatch.setattr(app_module, '_race_data_cache', {race_id: race})
+    monkeypatch.setattr(app_module, '_race_grid_cache', {})
+    monkeypatch.setattr(app_module, '_race_equipment_profiles', lambda _: ({race_id: profile}, []))
+    client = app_module.app.test_client()
+    assert client.get(f'/api/race/analysis/{race_id}/1').status_code == 200
+    old_grid = app_module._race_grid_cache[(race_id, ra.GROUP_GAP_SEC)][1]
+    profile = resolve_event_equipment(['bike_grams=1970'], reference)
+    assert client.get(f'/api/race/analysis/{race_id}/1').status_code == 200
+    new_grid = app_module._race_grid_cache[(race_id, ra.GROUP_GAP_SEC)][1]
+    assert new_grid is not old_grid
+    np.testing.assert_allclose(new_grid.mass_kg, 70 + 1.97 + reference.wheel_weight_g / 1000)
+
+
 if __name__ == '__main__':
     unittest.main()

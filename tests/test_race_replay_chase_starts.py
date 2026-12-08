@@ -56,6 +56,7 @@ def test_chase_subgroups_use_shared_event_clock(tmp_path, monkeypatch):
         subgroup_dir.mkdir()
         (subgroup_dir / 'race_meta.json').write_text(json.dumps({
             'race_start_time': start_time,
+            'event_tags': [], 'subgroup_tags': [],
         }))
         manifest['subgroups'].append({
             'race_id': race_id,

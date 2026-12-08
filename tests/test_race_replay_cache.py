@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from shared import data_fetcher
+from shared.data_fetcher import get_event_subgroups
 
 
 def test_pre_refit_replay_cache_is_recleaned(tmp_path, caplog):
@@ -76,6 +77,84 @@ def fetch_race(tmp_path, all_subgroups=False, **kwargs):
     assert result[0] is not None, result
     return tmp_path / 'race_data_456'
 
+
+@pytest.mark.parametrize('all_subgroups', [False, True])
+def test_event_equipment_tags_are_saved_for_each_subgroup(tmp_path, monkeypatch, race_api, all_subgroups):
+    event = {
+        'id': 123, 'tags': ['bike_grams=1970'], 'rulesSet': ['NO_DRAFTING'],
+        'eventSubgroups': [{'id': 456, 'tags': ['bike_grams=2000']}],
+    }
+    monkeypatch.setattr(data_fetcher, '_request_with_retry', Mock(return_value=Mock(
+        status_code=200, json=lambda: event,
+    )))
+    monkeypatch.setattr(data_fetcher, 'get_event_subgroups', get_event_subgroups)
+    monkeypatch.setattr(data_fetcher, 'get_race_entries', Mock(return_value=([participant('101')], None)))
+    directory = fetch_race(tmp_path, all_subgroups)
+    meta = json.loads((directory / 'race_meta.json').read_text())
+    assert meta['event_tags'] == event['tags']
+    assert meta['subgroup_tags'] == event['eventSubgroups'][0]['tags']
+    assert meta['rules_set'] == ['NO_DRAFTING']
+
+
+def test_legacy_event_equipment_recovery_is_persisted_and_subgroup_specific(tmp_path, monkeypatch):
+    import app as app_module
+
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / 'race_data'
+    event_dir = root / 'race_event_123'
+    event_dir.mkdir(parents=True)
+    groups = []
+    for subgroup_id in (456, 789):
+        race_id = f'race_data_{subgroup_id}'
+        directory = root / race_id
+        directory.mkdir()
+        (directory / 'race_meta.json').write_text(json.dumps({
+            'event_id': 123, 'event_subgroup_id': subgroup_id,
+        }))
+        groups.append({'race_id': race_id})
+    (event_dir / 'event_manifest.json').write_text(json.dumps({
+        'event_id': 123, 'subgroups': groups,
+    }))
+    event = {
+        'id': 123, 'tags': ['bike_grams=1970'],
+        'eventSubgroups': [
+            {'id': 456, 'tags': []},
+            {'id': 789, 'tags': ['bike_grams=2000']},
+        ],
+    }
+    fetch = Mock(return_value=Mock(json=lambda: event))
+    monkeypatch.setattr(app_module.requests, 'get', fetch)
+    profiles, warnings = app_module._race_equipment_profiles('race_event_123')
+    assert warnings == []
+    assert profiles['race_data_789'].setup.weight_kg - profiles['race_data_456'].setup.weight_kg == pytest.approx(.03)
+    monkeypatch.setattr(app_module, '_race_data_cache', {
+        'race_event_123_subgroup_timing': {
+            1: {'race_id': 'race_data_789'}, 2: {'race_id': 'race_data_456'},
+        },
+    })
+    assert app_module._rider_equipment(profiles, 'race_event_123', 1) is profiles['race_data_789']
+    assert app_module._rider_equipment(profiles, 'race_event_123', 2) is profiles['race_data_456']
+    again, warnings = app_module._race_equipment_profiles('race_event_123')
+    assert warnings == []
+    assert again == profiles
+    fetch.assert_called_once()
+
+
+def test_unavailable_legacy_event_settings_expose_reference_fallback(tmp_path, monkeypatch, caplog):
+    import app as app_module
+    import requests
+
+    monkeypatch.chdir(tmp_path)
+    directory = tmp_path / 'race_data' / 'race_data_456'
+    directory.mkdir(parents=True)
+    (directory / 'race_meta.json').write_text(json.dumps({'event_id': 123}))
+    monkeypatch.setattr(app_module.requests, 'get', Mock(side_effect=requests.Timeout('Event timeout')))
+    profiles, warnings = app_module._race_equipment_profiles('race_data_456')
+    assert not profiles['race_data_456'].assigned
+    assert len(warnings) == 1
+    assert 'using reference bike' in warnings[0]
+    assert 'Event timeout' in caplog.text
+    assert 'event_tags' not in json.loads((directory / 'race_meta.json').read_text())
 
 @pytest.mark.parametrize('all_subgroups', [False, True])
 def test_summary_retains_event_weight_provenance(tmp_path, monkeypatch, race_api, all_subgroups):

@@ -105,7 +105,7 @@
                             <th class="col-name sortable" data-sort="name">Name</th>
                             <th class="col-gap sortable" data-sort="gap">Gap</th>
                             <th class="col-power sortable" data-sort="power">Current Power</th>
-                            <th class="col-draft sortable" data-sort="draft" title="Estimated current watts saved versus riding solo, using a fully-upgraded Tarmac SL9 + Princeton Wake. Smoothed over 5 samples; negative values are preserved.">Effective Draft</th>
+                            <th class="col-draft sortable" data-sort="draft" title="Estimated current watts saved versus riding solo, using event-assigned equipment stats where available (otherwise the reference bike). Smoothed over 5 samples; negative values are preserved.">Effective Draft</th>
                             <th class="col-power1m sortable" data-sort="power1m">Past 1m Avg</th>
                             <th class="col-np sortable" data-sort="np">NP</th>
                             <th class="col-weight sortable" data-sort="weight">Weight</th>
@@ -213,7 +213,7 @@
         <section class="panel" id="efficiency-panel" style="display:none;">
             <div class="table-header">
                 <h2>Race Efficiency</h2>
-                <span class="efficiency-subtitle" id="efficiency-subtitle">Draft &amp; aero estimated for a fully-upgraded Tarmac SL9 + Princeton Wake</span>
+                <span class="efficiency-subtitle" id="efficiency-subtitle">Event-assigned equipment where available; reference bike otherwise</span>
             </div>
             <div class="table-container">
                 <table id="efficiency-table">
@@ -276,7 +276,7 @@
                     <select id="race-segment-select" disabled></select>
                 </label>
             </div>
-            <p class="subtitle">Complete directional traversals only, with a separate selection for each pass and lap. Draft is estimated using rider height and weight and a level 5 Tarmac SL9 with Princeton Wake 6560 wheels. Elevation change is finish minus start.</p>
+            <p class="subtitle">Complete directional traversals only, with a separate selection for each pass and lap. Draft uses rider height and weight and the equipment stats shown under Race Efficiency, including category-specific event assignments. Elevation change is finish minus start.</p>
             <div class="table-container">
                 <table id="race-segment-table">
                     <thead><tr>

@@ -460,6 +460,10 @@ function updatePowerPlayLink(data) {
 function initRaceData(data) {
     raceData = data;
     updatePowerPlayLink(data);
+    document.getElementById('efficiency-subtitle').textContent = [
+        data.equipment_physics || 'Reference bike: level 5 Tarmac SL9 + Princeton Wake',
+        ...(data.physics_warnings || []),
+    ].join('. ');
     data.route_segments = data.route_segments || [];
     const segmentsCheckbox = document.getElementById('show-route-segments');
     if (segmentsCheckbox) {
@@ -1498,7 +1502,7 @@ function formatPower(watts, weightKg) {
 /**
  * Render the race-efficiency table from the server-computed per-rider stats.
  * Values (avg power, NP, effective draft, aero-drag reduction) assume every
- * rider is on a fully-upgraded Tarmac SL9 + Princeton Wake and are estimated
+ * rider uses event-assigned stats when available, otherwise the reference bike, and are estimated
  * from each rider's recorded power/speed trace via the physics model.
  */
 function renderEfficiencyTable() {

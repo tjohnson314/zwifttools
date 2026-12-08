@@ -245,6 +245,8 @@ class BikeDatabase:
             if owner_frame_id in self.frames:
                 fits_frame = self.frames[owner_frame_id]['frametype']
             self.wheels[wheel_id] = {
+                'front': wh.get('front', {}),
+                'rear': wh.get('rear', {}),
                 'wheelid': wheel_id,
                 'wheelmake': brand,
                 'wheelmodel': _humanize(model, strip_prefix=brand),

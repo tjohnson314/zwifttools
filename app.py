@@ -33,6 +33,7 @@ import threading
 import re
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import replace
 from scipy.ndimage import uniform_filter1d
 from scipy.optimize import brentq
 
@@ -81,6 +82,7 @@ from shared import blob_storage
 from shared.segment_prs import catalog_version, segment_map_id, world_segments, find_traversals
 from shared.workouts import load_workouts, workout_index, power_telemetry, parse_workout, MAX_WORKOUT_BYTES
 from shared.zwift_auth import server_token_manager, ZwiftAPIError
+from race_replay.event_physics import ReplayEquipment, resolve_event_equipment
 
 try:
     from garmin_fit_sdk import Decoder, Stream
@@ -4101,13 +4103,11 @@ def _get_efficiency_setup():
     return _efficiency_setup
 
 
-def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
+def _compute_rider_efficiency(df, weight_kg, height_cm, route=None, equipment=None):
     """Per-rider power, NP, effective draft and aero-drag reduction.
 
-    Every rider is assumed to ride the same fully-upgraded Tarmac SL9 +
-    Princeton Wake setup; draft is estimated from their recorded power/speed
-    trace via the physics model. Returns a dict of display-ready values (any of
-    which may be ``None`` when the required telemetry is missing).
+    Event overrides take precedence over the shared reference bike.
+    Draft is estimated from recorded power/speed without clipping.
     """
     stats = {
         'avg_power': None,
@@ -4125,8 +4125,12 @@ def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
     time_sec = df['time_sec'].to_numpy(dtype=float) if 'time_sec' in df.columns else None
     stats['normalized_power'] = calculate_normalized_power(power, time_sec)
 
-    setup = _get_efficiency_setup()
+    setup = equipment.setup if equipment else _get_efficiency_setup()
     if setup is not None:
+        if equipment and equipment.crr is not None:
+            df = df.assign(crr=equipment.crr)
+            if route is not None:
+                route = replace(route, surfaces=None)
         height_m = (height_cm or _DEFAULT_HEIGHT_CM) / 100.0
         if route is not None and stats['normalized_power'] > 0:
             try:
@@ -4138,6 +4142,7 @@ def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
                     cda=rider_cda(height_m, weight_kg) + setup.cda_bias,
                     power_target_w=stats['normalized_power'],
                     crr_reduction=setup.crr_reduction,
+                    crr=equipment.crr if equipment and equipment.crr is not None else 0.004,
                     max_chunk_m=_EFFICIENCY_PACING_CHUNK_M,
                     bisection_iterations=_EFFICIENCY_PACING_BISECTION_ITERATIONS,
                 )
@@ -4154,6 +4159,68 @@ def _compute_rider_efficiency(df, weight_kg, height_cm, route=None):
                 for value in eff['draft_watts']
             ]
     return stats
+
+
+def _race_equipment_profiles(race_id):
+    """Read subgroup overrides, enriching legacy metadata once from the public event API."""
+    reference = _get_efficiency_setup()
+    if reference is None:
+        raise ValueError('Reference bike configuration unavailable')
+    root = Path('race_data')
+    manifest_path = root / race_id / 'event_manifest.json'
+    if race_id.startswith('race_event_') and manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        ids = [group['race_id'] for group in manifest.get('subgroups', [])]
+        parent_id = manifest.get('event_id')
+    else:
+        ids, parent_id = [race_id], None
+    profiles = {race_id: ReplayEquipment(reference)}
+    warnings = []
+    events = {}
+    for subgroup_race_id in ids:
+        path = root / subgroup_race_id / 'race_meta.json'
+        if not path.exists():
+            profiles[subgroup_race_id] = ReplayEquipment(reference)
+            continue
+        meta = json.loads(path.read_text(encoding='utf-8'))
+        event_id = meta.get('event_id') or parent_id
+        if 'event_tags' not in meta and event_id:
+            if event_id not in events:
+                try:
+                    response = requests.get(
+                        f'https://us-or-rly101.zwift.com/api/public/events/{event_id}', timeout=10,
+                    )
+                    response.raise_for_status()
+                    event = response.json()
+                    if not isinstance(event, dict) or str(event.get('id')) != str(event_id):
+                        raise ValueError('Invalid event settings response')
+                    events[event_id] = event
+                except (requests.RequestException, ValueError) as error:
+                    message = f'Event equipment settings unavailable for {event_id}; using reference bike: {error}'
+                    logger.warning(message)
+                    warnings.append(message)
+                    events[event_id] = None
+            event = events[event_id]
+            if event is not None:
+                subgroup = next((item for item in event.get('eventSubgroups', [])
+                                 if str(item.get('id')) == str(meta.get('event_subgroup_id'))), {})
+                meta.update(event_tags=event.get('tags') or [], subgroup_tags=subgroup.get('tags') or [])
+                if 'rules_set' not in meta:
+                    meta['rules_set'] = subgroup.get('rulesSet') or event.get('rulesSet') or []
+                try:
+                    path.write_text(json.dumps(meta), encoding='utf-8')
+                except OSError as error:
+                    message = f'Could not persist event equipment settings for {subgroup_race_id}: {error}'
+                    logger.warning(message)
+                    warnings.append(message)
+        tags = [*(meta.get('event_tags') or []), *(meta.get('subgroup_tags') or [])]
+        profiles[subgroup_race_id] = resolve_event_equipment(tags, reference)
+    return profiles, warnings
+
+
+def _rider_equipment(profiles, race_id, rank):
+    timing = _race_data_cache.get(race_id + '_subgroup_timing', {}).get(int(rank), {})
+    return profiles.get(timing.get('race_id', race_id), profiles[race_id])
 
 
 def _race_rules(race_id):
@@ -4800,6 +4867,7 @@ def api_race_data(race_id):
 
 def _build_race_data_response(race_id):
     race_data = _race_data_cache[race_id]
+    equipment_profiles, physics_warnings = _race_equipment_profiles(race_id)
     no_drafting = 'NO_DRAFTING' in _race_rules(race_id)
 
     # Detect world if not already set (e.g. older cached data)
@@ -4941,8 +5009,17 @@ def _build_race_data_response(race_id):
             'lng': safe_list(df['lng']) if 'lng' in df.columns else [],
         }
         rider_json['efficiency'] = _compute_rider_efficiency(
-            df, float(r.weight_kg), r.height_cm, pacing_route
+            df, float(r.weight_kg), r.height_cm, pacing_route,
+            _rider_equipment(equipment_profiles, race_id, r.rank),
         )
+        equipment = _rider_equipment(equipment_profiles, race_id, r.rank)
+        rider_json['equipment_physics'] = {
+            'assigned': equipment.assigned,
+            'weight_kg': equipment.setup.weight_kg,
+            'cda_bias': equipment.setup.cda_bias,
+            'crr_override': equipment.crr,
+            'upgrade_level': equipment.setup.upgrade_level,
+        }
         riders.append(rider_json)
 
     # Build world map configuration
@@ -4980,8 +5057,17 @@ def _build_race_data_response(race_id):
     except (OSError, ValueError, KeyError, TypeError):
         logger.warning("Could not load route segments for %s", race_id, exc_info=True)
 
+    equipment_labels = {
+        _rider_equipment(equipment_profiles, race_id, r.rank).label for r in race_data.riders
+    } or {equipment_profiles[race_id].label}
+    physics_label = (
+        next(iter(equipment_labels)) if len(equipment_labels) == 1
+        else 'Category-specific equipment stats; reference bike for unspecified fields'
+    )
     return jsonify({
         'race_id': race_id,
+        'equipment_physics': physics_label,
+        'physics_warnings': physics_warnings,
         'race_name': race_name,
         'route_name': race_data.route_name,
         'route_slug': race_data.route_slug,
@@ -5050,11 +5136,7 @@ def api_race_comparisons(race_id):
                 occurrences[key] = []
             occurrences[key].append(segment)
 
-        warnings = []
-        setup = _get_efficiency_setup()
-        if setup is None:
-            warnings.append('Draft estimates unavailable: reference bike configuration is missing.')
-            logger.warning("Reference bike configuration unavailable for race comparisons: %s", race_id)
+        equipment_profiles, warnings = _race_equipment_profiles(race_id)
         if not segments:
             warnings.append('No complete timed segments are available for this race route.')
         elif len(catalog) == 0:
@@ -5062,8 +5144,12 @@ def api_race_comparisons(race_id):
         timing = _race_data_cache.get(race_id + '_subgroup_timing', {})
         riders = []
         for rider in race.riders:
+            equipment = _rider_equipment(equipment_profiles, race_id, rider.rank)
+            setup = equipment.setup
             start = float(timing.get(int(rider.rank), {}).get('offset_seconds', 0))
             telemetry = rider.data.reset_index()
+            if equipment.crr is not None:
+                telemetry = telemetry.assign(crr=equipment.crr)
             frame = telemetry[telemetry['time_sec'] >= start]
             if rider.finish_time_sec is not None:
                 frame = frame[frame['time_sec'] <= rider.finish_time_sec]
@@ -5156,17 +5242,30 @@ def api_race_analysis(race_id, rank):
     try:
         key = (race_id, gap_sec)
         grid = _race_grid_cache.get(key)
-        # Rebuild if the race was reloaded since the grid was built.
-        if grid is None or grid[0] is not race_data:
+        profiles, physics_warnings = _race_equipment_profiles(race_id)
+        rider_equipment = {
+            int(rider.rank): equipment
+            for rider in race_data.riders
+            if (equipment := _rider_equipment(profiles, race_id, rider.rank)).assigned
+        }
+        signature = tuple(
+            (rank, item.setup.weight_kg, item.setup.cda_bias, item.setup.crr_reduction, item.crr)
+            for rank, item in sorted(rider_equipment.items())
+        )
+        # Settings may have been recovered after the original grid was cached.
+        if grid is None or grid[0] is not race_data or grid[2] != signature:
             setup = _get_efficiency_setup()
             grid = (race_data, build_race_grid(
                 race_data,
                 bike_weight_kg=setup.weight_kg if setup else 8.0,
                 bike_cda_bias=setup.cda_bias if setup else 0.0,
                 gap_sec=gap_sec,
-            ))
+                rider_equipment=rider_equipment,
+            ), signature)
             _race_grid_cache[key] = grid
-        return jsonify(analyze_rider(grid[1], race_data, rank, cp=cp, w_prime=w_prime))
+        result = analyze_rider(grid[1], race_data, rank, cp=cp, w_prime=w_prime)
+        result['physics_warnings'] = physics_warnings
+        return jsonify(result)
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:

@@ -59,9 +59,13 @@
         <summary style="cursor: pointer; font-weight: 600; font-size: 1rem; color: #e0e0e0; padding: 4px 0;">What does the Race Efficiency table mean?</summary>
         <p style="margin-top: 10px; color: #aaa; line-height: 1.6;">
             The Race Efficiency table summarises, for the whole race, each rider's estimated power savings versus riding
-            solo in the reference model. Because we don't have data on which bike each rider was using, every rider is modelled
-            on the same bike — a fully-upgraded Specialized Tarmac SL9 with Princeton Wake wheels — and their frontal area
-            is estimated from their height and weight.
+            solo in the equipment model shown below the table heading. Event-assigned frame and wheel weight, CdA bias,
+            and rolling resistance take precedence when populated, including category-specific assignments.
+            Unassigned fields use a fully-upgraded Specialized Tarmac SL9 with Princeton Wake wheels;
+            events that disable upgrade physics use its stock stats instead. Frontal area is estimated from rider height and weight.
+            The same assignments apply to live Effective Draft, segment comparisons, no-draft pacing, and Rider Analysis.
+            Equal front/rear Crr assignments replace route-surface Crr; incomplete or unequal wheel Crr assignments
+            are reported as unsupported rather than guessed. If event settings cannot be retrieved, a reference-bike fallback warning is shown.
         </p>
         <p style="margin-top: 8px; color: #aaa; line-height: 1.6;">
             Using each rider's recorded power and speed, the physics model works out how much power they <em>would</em> have

@@ -533,6 +533,9 @@ def get_event_subgroups(event_id, headers):
                 'route_id': sg.get('routeId'),
                 'start_location': sg.get('startLocation'),
                 'event_subgroup_start': sg.get('eventSubgroupStart'),
+                'event_tags': event_data.get('tags') or [],
+                'subgroup_tags': sg.get('tags') or [],
+                'rules_set': sg.get('rulesSet') or event_data.get('rulesSet') or [],
             })
     if not subgroups:
         return None, f"No subgroups found for event {event_id}"
@@ -615,6 +618,7 @@ def fetch_all_subgroups_from_activity(activity_url_or_id, headers, output_base_d
             'route_id': sg.get('route_id'),
             'start_location': sg.get('start_location'),
             'subgroup_label': label,
+            **{key: sg[key] for key in ('event_tags', 'subgroup_tags', 'rules_set') if key in sg},
         }
         with open(meta_path, 'w') as f:
             json.dump(meta, f)
@@ -796,12 +800,17 @@ def fetch_race_from_activity(activity_url_or_id, headers, output_base_dir=".", p
     route_id = None
     start_location = None
     rules_set = []
+    equipment_tags = {}
     if event_id:
         try:
             event_url = f"{BASE_URL}/events/{event_id}"
             event_resp = _request_with_retry('GET', event_url, headers=headers, timeout=15)
             if event_resp.status_code == 200:
                 event_data = event_resp.json()
+                equipment_tags = {
+                    'event_tags': event_data.get('tags') or [],
+                    'subgroup_tags': [],
+                }
                 # Find our subgroup in the event's subgroup list
                 for esg in event_data.get('eventSubgroups', []):
                     if esg.get('id') == event_subgroup_id:
@@ -809,6 +818,7 @@ def fetch_race_from_activity(activity_url_or_id, headers, output_base_dir=".", p
                         route_id = esg.get('routeId')
                         start_location = esg.get('startLocation')
                         rules_set = esg.get('rulesSet') or event_data.get('rulesSet') or []
+                        equipment_tags['subgroup_tags'] = esg.get('tags') or []
                         if event_start_time:
                             logger.info("Event start time: %s", event_start_time)
                         if route_id:
@@ -830,6 +840,7 @@ def fetch_race_from_activity(activity_url_or_id, headers, output_base_dir=".", p
         'route_id': route_id,
         'start_location': start_location,
         'rules_set': rules_set,
+        **equipment_tags,
     }
     if segment_distance_cm:
         meta['segment_distance_cm'] = segment_distance_cm

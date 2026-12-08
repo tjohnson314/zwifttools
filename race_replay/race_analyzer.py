@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from bike_comparison.physics import AIR_DENSITY, GRAVITY, DRIVETRAIN_LOSS, rider_cda
+from .event_physics import ReplayEquipment
 
 logger = logging.getLogger(__name__)
 
@@ -305,7 +306,8 @@ def _repair_distance(d: np.ndarray, v: np.ndarray) -> List[Dict]:
 
 
 def build_race_grid(race_data, bike_weight_kg: float, bike_cda_bias: float,
-                    gap_sec: float = GROUP_GAP_SEC) -> RaceGrid:
+                    gap_sec: float = GROUP_GAP_SEC,
+                    rider_equipment: Optional[Dict[int, ReplayEquipment]] = None) -> RaceGrid:
     """Resample every rider onto one clock, then group riders each second."""
     t_min = int(np.floor(race_data.min_time))
     t_max = int(np.ceil(race_data.max_time))
@@ -320,6 +322,7 @@ def build_race_grid(race_data, bike_weight_kg: float, bike_cda_bias: float,
     alt = np.full((N, T), np.nan)
     crr = np.full((N, T), DEFAULT_CRR)
     weight = np.zeros(N)
+    bike_weights = np.full(N, bike_weight_kg, dtype=float)
     cda = np.zeros(N)
 
     for i, r in enumerate(riders):
@@ -339,9 +342,17 @@ def build_race_grid(race_data, bike_weight_kg: float, bike_cda_bias: float,
             crr[i, k] = np.where(np.isfinite(c), c, DEFAULT_CRR)
         weight[i] = float(r.weight_kg or 75.0)
         height_m = (r.height_cm or 175.0) / 100.0
-        cda[i] = rider_cda(height_m, weight[i]) + bike_cda_bias
+        equipment = (rider_equipment or {}).get(int(r.rank))
+        bias = bike_cda_bias
+        if equipment is not None:
+            bike_weights[i] = equipment.setup.weight_kg
+            bias = equipment.setup.cda_bias
+            if equipment.crr is not None:
+                crr[i, :] = equipment.crr
+            crr[i, :] -= equipment.setup.crr_reduction
+        cda[i] = rider_cda(height_m, weight[i]) + bias
 
-    mass = weight + bike_weight_kg
+    mass = weight + bike_weights
 
     repairs = []
     for i in range(N):
