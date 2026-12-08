@@ -67,8 +67,12 @@ def test_power_windows_do_not_bridge_missing_samples_or_clock_gaps(comparison_ap
 
 
 @pytest.mark.parametrize('geometry_offset_m', [0, .01])
-def test_segment_occurrences_keep_pass_identity_when_first_pass_is_missing(comparison_api, geometry_offset_m):
+@pytest.mark.parametrize('no_drafting', [False, True])
+def test_segment_occurrences_keep_pass_identity_when_first_pass_is_missing(
+    comparison_api, geometry_offset_m, no_drafting, monkeypatch,
+):
     client, race, segments = comparison_api
+    monkeypatch.setattr(app_module, '_race_rules', lambda _: {'NO_DRAFTING'} if no_drafting else set())
     path = [(0, 0), (100, 0), (100, 100), (0, 100), (0, 0)]
     points = np.asarray([(-10, 0), *path, *path[1:], (10, 0)])
     distances = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]

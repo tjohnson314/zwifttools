@@ -4940,10 +4940,9 @@ def _build_race_data_response(race_id):
             'lat': safe_list(df['lat']) if 'lat' in df.columns else [],
             'lng': safe_list(df['lng']) if 'lng' in df.columns else [],
         }
-        if not no_drafting:
-            rider_json['efficiency'] = _compute_rider_efficiency(
-                df, float(r.weight_kg), r.height_cm, pacing_route
-            )
+        rider_json['efficiency'] = _compute_rider_efficiency(
+            df, float(r.weight_kg), r.height_cm, pacing_route
+        )
         riders.append(rider_json)
 
     # Build world map configuration
@@ -5052,11 +5051,8 @@ def api_race_comparisons(race_id):
             occurrences[key].append(segment)
 
         warnings = []
-        no_drafting = 'NO_DRAFTING' in _race_rules(race_id)
-        setup = None if no_drafting else _get_efficiency_setup()
-        if no_drafting:
-            warnings.append('Draft estimates are unavailable for no-drafting events.')
-        elif setup is None:
+        setup = _get_efficiency_setup()
+        if setup is None:
             warnings.append('Draft estimates unavailable: reference bike configuration is missing.')
             logger.warning("Reference bike configuration unavailable for race comparisons: %s", race_id)
         if not segments:

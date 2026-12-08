@@ -531,7 +531,7 @@ function initRaceData(data) {
             altitude_m: r.altitude_m.length ? toF64(r.altitude_m) : null,
             speed_kmh: r.speed_kmh.length ? toF64(r.speed_kmh) : null,
             power_watts: r.power_watts.length ? toF64(r.power_watts) : null,
-            draft_watts: !data.no_drafting && r.efficiency?.draft_watts?.length
+            draft_watts: r.efficiency?.draft_watts?.length
                 ? toF64(r.efficiency.draft_watts) : null,
             hr_bpm: r.hr_bpm.length ? toF64(r.hr_bpm) : null,
             lat: r.lat && r.lat.length ? toF64(r.lat) : null,
@@ -549,8 +549,8 @@ function initRaceData(data) {
     document.getElementById('peloton-details-panel').style.display = chartMode === 'peloton' ? 'block' : 'none';
     document.getElementById('zoom-controls').style.display = 'flex';
     const efficiencyPanel = document.getElementById('efficiency-panel');
-    efficiencyPanel.style.display = data.no_drafting ? 'none' : 'block';
-    if (!data.no_drafting) renderEfficiencyTable();
+    efficiencyPanel.style.display = 'block';
+    renderEfficiencyTable();
 
     // Initialize map if map config is available
     if (data.map_config) {

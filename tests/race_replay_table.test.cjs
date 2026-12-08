@@ -33,6 +33,42 @@ function position(rank, draft, weight = 75) {
     };
 }
 
+test('no-drafting replay initializes raw draft samples and shows race efficiency', () => {
+    const { context } = tableContext();
+    const elements = new Map();
+    let rendered = false;
+    context.document.getElementById = id => {
+        if (!elements.has(id)) elements.set(id, { style: {} });
+        return elements.get(id);
+    };
+    Object.assign(context, {
+        updatePowerPlayLink() {},
+        showRouteSegments: false,
+        location: { hostname: 'example.com' },
+        chartMode: 'riders',
+        renderEfficiencyTable() { rendered = true; },
+    });
+    const source = fs.readFileSync(path.join(__dirname, '../static/js/race_replay.js'), 'utf8');
+    vm.runInContext(source.slice(
+        source.indexOf('function initRaceData(data) {'),
+        source.indexOf('    // Initialize map if map config is available'),
+    ) + '}', context);
+    context.initRaceData({
+        no_drafting: true, min_time: 0, finish_line_km: 1,
+        riders: [{
+            rank: 1, name: 'Rider', time_sec: [0, 1, 2], distance_km: [0, .01, .02],
+            altitude_m: [], speed_kmh: [], power_watts: [], hr_bpm: [],
+            efficiency: { draft_watts: [-1200, null, 1200] },
+        }],
+    });
+    const series = context.riderLookup[1].draft_watts;
+    assert.equal(series[0], -1200);
+    assert.ok(Number.isNaN(series[1]));
+    assert.equal(series[2], 1200);
+    assert.equal(elements.get('efficiency-panel').style.display, 'block');
+    assert.equal(rendered, true);
+});
+
 test('current draft renders raw signed watts, sorts numerically, and leaves missing data last', () => {
     const { context, tbody } = tableContext();
     const positions = [position(1, NaN), position(2, 1200), position(3, -1200),

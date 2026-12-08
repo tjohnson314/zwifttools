@@ -33,7 +33,7 @@ def test_draft_series_preserves_missing_samples_and_raw_estimates(power):
 
 
 @pytest.mark.parametrize("no_drafting,missing_power", [
-    (False, False), (False, True), (True, False),
+    (False, False), (False, True), (True, False), (True, True),
 ])
 def test_replay_api_serializes_aligned_draft_or_marks_it_unavailable(
     monkeypatch, no_drafting, missing_power,
@@ -64,10 +64,10 @@ def test_replay_api_serializes_aligned_draft_or_marks_it_unavailable(
 
     response = app_module.app.test_client().get("/api/race/data/draft-test")
     assert response.status_code == 200
-    row = response.get_json()["riders"][0]
-    if no_drafting:
-        assert "efficiency" not in row
-    elif missing_power:
+    data = response.get_json()
+    assert data["no_drafting"] is no_drafting
+    row = data["riders"][0]
+    if missing_power:
         assert row["efficiency"]["draft_watts"] == []
     else:
         series = row["efficiency"]["draft_watts"]

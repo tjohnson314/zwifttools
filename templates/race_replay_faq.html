@@ -49,23 +49,25 @@
             to follow that rider on the chart and map. Use the checkboxes to highlight specific riders on the elevation chart.
             Click any column header to sort. Use the W / W/kg toggle to switch power columns between watts and watts per kilogram.
             Effective Draft estimates power saved versus riding solo using the same bike model as Race Efficiency,
-            smoothed over five telemetry samples. Negative estimates are shown unchanged; unavailable estimates
-            and no-drafting events show a dash.
+            smoothed over five telemetry samples. Negative estimates are shown unchanged; unavailable estimates show a dash.
+            Estimates are also shown for no-drafting events: differences from the reference model can reflect other
+            effects, such as bike choice or braking, rather than actual drafting.
         </p>
     </details>
 
     <details style="margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px;">
         <summary style="cursor: pointer; font-weight: 600; font-size: 1rem; color: #e0e0e0; padding: 4px 0;">What does the Race Efficiency table mean?</summary>
         <p style="margin-top: 10px; color: #aaa; line-height: 1.6;">
-            The Race Efficiency table summarises, for the whole race, how much aerodynamic benefit each rider got from
-            sitting in the draft. Because we don't have data on which bike each rider was using, every rider is modelled
+            The Race Efficiency table summarises, for the whole race, each rider's estimated power savings versus riding
+            solo in the reference model. Because we don't have data on which bike each rider was using, every rider is modelled
             on the same bike — a fully-upgraded Specialized Tarmac SL9 with Princeton Wake wheels — and their frontal area
             is estimated from their height and weight.
         </p>
         <p style="margin-top: 8px; color: #aaa; line-height: 1.6;">
             Using each rider's recorded power and speed, the physics model works out how much power they <em>would</em> have
             needed to ride solo (fully exposed to the wind) versus what they actually produced. The difference is the
-            <strong style="color: #e0e0e0;">effective draft</strong> — the watts saved by drafting. The
+            <strong style="color: #e0e0e0;">effective draft</strong>. It can include effects other than drafting,
+            including in no-drafting events. The
             <strong style="color: #e0e0e0;">Average Drag Reduction</strong> column expresses that saving as a percentage of
             the rider's total aerodynamic drag over the race: 0% means they rode fully in the wind the whole time, while a
             higher number means they spent more of the race sheltered behind others.
