@@ -603,7 +603,7 @@ def test_readable_pens_render_tabs_and_individual_routes_with_arch_awards(upstre
     assert "Arch override: Draft (ID 1)" in html
     assert 'id="pen-1-arch-1"' in html and 'id="pen-2-arch-1"' in html
     assert 'class="route-map"' in html and 'class="route-profile"' in html
-    assert "not shortened for distance or time limits" in html
+    assert "time limits are not reconstructed" in html
     assert json.loads(data["raw_json"]) == event
 
 
@@ -653,6 +653,37 @@ def test_missing_starting_powerup_displays_none_even_at_a_spawn_arch(upstream):
     assert "None (no starting_powerup configured)" in starting
     assert "Starting powerup</dt><dd>None configured in these tags" in html
     assert "None (spawning does not award an arch powerup)" in html
+
+
+def test_readable_profile_uses_custom_distance_and_pen_override(upstream):
+    from shared.event_settings import summarize_event
+
+    event = {
+        "id": 1, "mapId": 4, "routeId": 2898229208, "laps": 3,
+        "distanceInMeters": 1500,
+        "eventSubgroups": [
+            {"id": 2, "subgroupLabel": "A"},
+            {"id": 3, "subgroupLabel": "B", "distanceInMeters": 65000},
+            {"id": 4, "subgroupLabel": "C", "distanceInMeters": 0, "laps": 1},
+        ],
+    }
+    summary = summarize_event(event)
+    previews = [pen["route_preview"] for pen in summary["pens"]]
+    assert previews[0]["total_km"] == 1.5
+    assert previews[1]["total_km"] == 65
+    assert previews[2]["total_km"] not in (0, 1.5, 65)
+    for preview in previews[:2]:
+        assert all(arch["distance_km"] <= preview["total_km"] for arch in preview["arches"])
+        assert all(segment["end_km"] <= preview["total_km"] for segment in preview["segments"])
+        assert all(escalator["end_km"] <= preview["total_km"] for escalator in preview["escalators"])
+        assert preview["paths"]["route"]["profile"].split()[-1].startswith("880.00,")
+    upstream.return_value = event_response(event)
+    response = app_module.app.test_client().get("/api/events/1?view=readable")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert "Custom distance: 1.50 km" in data["summary_html"]
+    assert "Custom distance: 65.00 km" in data["summary_html"]
+    assert json.loads(data["raw_json"]) == event
 
 
 @pytest.mark.parametrize("pen_controls,merged", [

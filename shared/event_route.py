@@ -1,6 +1,7 @@
 """Event route previews built from shipped geometry and native arch crossings."""
 
 import json
+import math
 import re
 from functools import lru_cache
 
@@ -43,7 +44,7 @@ def _polyline(points):
 
 
 @lru_cache(maxsize=32)
-def _geometry(map_id, route_id, laps=1):
+def _geometry(map_id, route_id, laps=1, distance_m=None):
     try:
         route = get_route(map_id, route_id, mode="race")
     except FileNotFoundError:
@@ -61,12 +62,35 @@ def _geometry(map_id, route_id, laps=1):
     map_samples = samples[:]
     main = route.get("route")
     lap_length = main["d"][-1] - main["d"][0] if main and main.get("d") else 0
+    if distance_m is not None:
+        if distance_m > samples[-1][0] and lap_length <= 0:
+            return {"error": "Route geometry has no positive lap distance for a custom-distance preview."}
+        laps = 1 + math.ceil((distance_m - samples[-1][0]) / lap_length) if distance_m > samples[-1][0] else 1
     if laps > 1 and lap_length <= 0:
         return {"error": "Route geometry has no positive lap distance for a multi-lap preview."}
     main_samples = [sample for sample in samples if sample[4] == "route"]
     for lap in range(1, laps):
         samples.extend((distance + lap * lap_length, altitude, x, y, leg)
                        for distance, altitude, x, y, leg in main_samples[1:])
+    if distance_m is not None:
+        def finish_at_distance(points):
+            for index, point in enumerate(points):
+                if point[0] > distance_m:
+                    if not index:
+                        return []
+                    previous = points[index - 1]
+                    if previous[0] == distance_m:
+                        return points[:index]
+                    fraction = (distance_m - previous[0]) / (point[0] - previous[0])
+                    finish = (distance_m, *(previous[i] + fraction * (point[i] - previous[i])
+                                            for i in range(1, 4)), point[4])
+                    return [*points[:index], finish]
+            return points
+
+        samples = finish_at_distance(samples)
+        map_samples = finish_at_distance(map_samples)
+        if len(samples) < 2:
+            return {"error": "Route geometry has too few points within the custom distance for a preview."}
     distances, altitudes, xs, ys, _ = zip(*samples)
     low, high = min(altitudes), max(altitudes)
     total = distances[-1]
@@ -117,6 +141,8 @@ def _geometry(map_id, route_id, laps=1):
     segments = []
     for segment in repeat_markers(route["segments"], ("start_distance_m", "end_distance_m")):
         start, end = segment["start_distance_m"], segment["end_distance_m"]
+        if distance_m is not None and end > total:
+            continue
         segments.append({
             "name": segment["name"], "lap": segment["lap"],
             "start_km": start / 1000, "end_km": end / 1000,
@@ -128,6 +154,10 @@ def _geometry(map_id, route_id, laps=1):
     escalators = []
     for passage in repeat_markers(route.get("escalators", []), ("start_distance_m", "end_distance_m")):
         start, end = passage["start_distance_m"], passage["end_distance_m"]
+        if distance_m is not None:
+            if start >= total:
+                continue
+            end = min(end, total)
         passage_distances = [start, *(distance for distance in distances if start < distance < end), end]
         escalators.append({
             "name": passage["name"], "lap": passage["lap"],
@@ -145,6 +175,8 @@ def _geometry(map_id, route_id, laps=1):
     repeated_arches = []
     # Keep the earlier lap's crossing before sorting rounded seam distances.
     for passage in repeat_markers(passages or [], ("distance_m",)):
+        if distance_m is not None and passage["distance_m"] > total:
+            continue
         if passage["lap"] > 1 and any(
             arch["lap"] != passage["lap"]
             and arch["entity_name"] == passage["entity_name"]
@@ -166,21 +198,30 @@ def _geometry(map_id, route_id, laps=1):
     return {
         "name": route["name"], "map_id": map_id, "route_id": route_id,
         "paths": paths, "background": background, "segments": segments, "arches": arches,
-        "escalators": escalators, "laps": laps,
+        "escalators": escalators, "laps": laps, "distance_m": distance_m,
         "arch_error": "Arch crossings are not available in the local catalog." if passages is None else None,
         "total_km": total / 1000, "min_altitude": low, "max_altitude": high,
-        "leadin_x": profile_point(route["route_offset_m"], low)[0],
+        "leadin_x": profile_point(route["route_offset_m"], low)[0]
+        if route["route_offset_m"] <= total else None,
     }
 
 
-def build_event_route(map_id, route_id, tag_sets, rules, laps=None):
+def build_event_route(map_id, route_id, tag_sets, rules, laps=None, distance_m=None):
     if not all(re.fullmatch(r"[0-9]+", str(value)) for value in (map_id, route_id)):
         return {"error": "A valid mapId and routeId are needed for a route preview."}
-    if laps is None or laps == "":
+    if distance_m is not None and distance_m != "":
+        try:
+            distance_m = float(distance_m)
+        except (TypeError, ValueError, OverflowError):
+            return {"error": "A finite non-negative distance is needed for a route preview."}
+        if not math.isfinite(distance_m) or distance_m < 0:
+            return {"error": "A finite non-negative distance is needed for a route preview."}
+    distance_m = distance_m or None
+    if distance_m is not None or laps is None or laps == "":
         laps = 1
     if not re.fullmatch(r"[0-9]+", str(laps)):
         return {"error": "A non-negative integer lap count is needed for a route preview."}
-    preview = _geometry(int(map_id), int(route_id), int(laps) or 1)
+    preview = _geometry(int(map_id), int(route_id), int(laps) or 1, distance_m)
     if "error" in preview:
         return preview
     overridden_ids = {

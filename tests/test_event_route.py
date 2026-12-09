@@ -282,6 +282,65 @@ def test_multiple_laps_repeat_profile_and_markers_but_not_leadin(monkeypatch, wi
     assert event_route.build_event_route(999, 1, [], [])["total_km"] == single["total_km"]
 
 
+@pytest.mark.parametrize("distance,expected_laps,expected_altitude,expected_arches", [
+    (10, 1, -5, []),
+    (85, 1, 14, [20]),
+    (120, 1, 0, [20, 120]),
+    (185, 2, 14, [20, 120]),
+])
+def test_custom_distance_interpolates_finish_and_limits_geometry(
+    monkeypatch, distance, expected_laps, expected_altitude, expected_arches,
+):
+    route = {
+        "name": "Test loop", "route_offset_m": 20,
+        "leadin": {"d": [0, 20], "alt": [-10, 0], "x": [-20, 0], "y": [0, 0]},
+        "route": {"d": [0, 50, 100], "alt": [0, 20, 0],
+                  "x": [0, 50, 0], "y": [0, 0, 0]},
+        "segments": [{
+            "name": "Sprint", "type": "sprint", "start_distance_m": 60, "end_distance_m": 80,
+            "path": [{"x": 40, "y": 0}, {"x": 40, "y": 0}],
+        }],
+        "escalators": [{
+            "name": "Lift", "leg": "route", "trainer_slope_scale": 0.2,
+            "start_distance_m": 75, "end_distance_m": 95,
+        }],
+    }
+    arches = [
+        {"name": "Finish", "entity_name": "Finish", "leg": "route",
+         "arch_id": 1, "distance_m": distance_m, "enabled": True, "gives_powerup": True}
+        for distance_m in (20, 120)
+    ]
+    monkeypatch.setattr(event_route, "get_route", lambda *args, **kwargs: route)
+    monkeypatch.setattr(event_route, "get_world_background", lambda *args: {"background": None})
+    monkeypatch.setattr(event_route, "_arch_catalog", lambda: {"999": {"1": arches}})
+
+    preview = event_route.build_event_route(999, 1, [], [], laps=3, distance_m=distance)
+    assert preview["total_km"] == distance / 1000
+    assert preview["laps"] == expected_laps
+    leg = "leadin" if distance < 20 else "route"
+    finish_x, finish_y = map(float, preview["paths"][leg]["profile"].split()[-1].split(","))
+    assert finish_x == 880
+    assert finish_y == pytest.approx(
+        230 - (expected_altitude - preview["min_altitude"])
+        / (preview["max_altitude"] - preview["min_altitude"]) * 200, abs=0.01,
+    )
+    assert [arch["distance_m"] for arch in preview["arches"]] == expected_arches
+    assert (preview["leadin_x"] is None) == (distance < 20)
+    assert len(preview["segments"]) == (0 if distance < 80 else expected_laps)
+    assert all(segment["end_km"] <= distance / 1000 for segment in preview["segments"])
+    if distance in (85, 185):
+        assert preview["escalators"][-1]["end_km"] == distance / 1000
+        assert preview["escalators"][-1]["profile_end_x"] == 880
+    assert event_route.build_event_route(999, 1, [], [], laps=3)["total_km"] == 0.32
+    assert route["route"]["d"] == [0, 50, 100]
+
+
+@pytest.mark.parametrize("distance", [-1, "invalid", float("inf"), float("nan")])
+def test_invalid_custom_distance_is_reported(distance):
+    preview = event_route.build_event_route(4, 2898229208, [], [], distance_m=distance)
+    assert "finite non-negative distance" in preview["error"]
+
+
 def test_missing_zero_and_invalid_lap_settings_are_handled_explicitly():
     single = event_route.build_event_route(4, 2898229208, [], [])
     for laps in (None, "", 0, "0", 1):

@@ -7,7 +7,7 @@
     {% if preview.identical_tags %}
     <p class="hint">Event and pen powerup tags are identical; the expected powerups below apply to both.</p>
     {% endif %}
-    <p class="hint">Race lead-in plus {{ preview.laps }} route lap{{ 's' if preview.laps != 1 else '' }}. Distances include the lead-in once; this preview is not shortened for distance or time limits. The actual approach from an individual pen has not been identified.</p>
+    <p class="hint">{% if preview.distance_m is not none %}Custom distance: {{ '%.2f'|format(preview.total_km) }} km from race start, taking precedence over laps.{% else %}Race lead-in plus {{ preview.laps }} route lap{{ 's' if preview.laps != 1 else '' }}.{% endif %} Distances include the lead-in once; time limits are not reconstructed. The actual approach from an individual pen has not been identified.</p>
     {% if preview.laps > 1 %}<p class="hint">The map shows first-lap markers; the elevation profile and details include every lap.</p>{% endif %}
     <p><a href="/surface-map?world={{ preview.map_id }}&amp;route={{ preview.route_id }}&amp;mode=race">Open in Route Explorer</a></p>
     <div class="route-legend" aria-label="Chart legend">
@@ -49,7 +49,7 @@
         <text class="axis-label" x="5" y="230">{{ '%.1f'|format(preview.min_altitude) }} m</text>
         <text class="axis-label" x="60" y="257">0 km</text>
         <text class="axis-label" x="800" y="257">{{ '%.2f'|format(preview.total_km) }} km</text>
-        <path class="leadin-boundary" d="M{{ preview.leadin_x }} 25 V230"><title>End of race lead-in</title></path>
+        {% if preview.leadin_x is not none %}<path class="leadin-boundary" d="M{{ preview.leadin_x }} 25 V230"><title>End of race lead-in</title></path>{% endif %}
         {% for segment in preview.segments %}
         <rect class="segment-band {{ segment.type }}-band" x="{{ segment.profile_x }}" y="25"
               width="{{ segment.profile_width }}" height="205"><title>{{ segment.name }}: {{ '%.2f'|format(segment.start_km) }} - {{ '%.2f'|format(segment.end_km) }} km</title></rect>

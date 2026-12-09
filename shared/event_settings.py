@@ -338,7 +338,10 @@ def _pen_summary(event, pen):
         "has_pen": bool(pen),
         "powerups": powerups,
         "powerup_note": powerup_note,
-        "route_preview": build_event_route(map_id, route_id, powerup_tag_sets, all_rules, laps=value("laps")),
+        "route_preview": build_event_route(
+            map_id, route_id, powerup_tag_sets, all_rules,
+            laps=value("laps"), distance_m=value("distanceInMeters"),
+        ),
         "controls": controls,
         "equipment": [source for source in equipment if source["rows"]],
         "tags": [
