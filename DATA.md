@@ -107,6 +107,10 @@ This also corrects previously overwritten base-bike stats. Refresh with
 `python tools\extract_zwift_bikes.py --out zwiftdata` (or force the full pipeline
 at an already-extracted client version).
 
+Curated Top Performers selections use these distinct bike IDs: the S-Works
+Tarmac SL8 is `SWorksTarmacSL82024`, not the regular SL8's
+`SpecializedTarmacSL82024`, even though both share an asset folder.
+
 The extractor also retains `HaloBike`, `CustomFrontWheelHash`, and
 `CustomRearWheelHash` as `halo_bike`, `custom_front_wheel`, and
 `custom_rear_wheel`. Wheel records expose normalized `front_refs` and `rear_refs`

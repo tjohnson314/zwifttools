@@ -63,6 +63,22 @@ def test_factor_one_is_available_in_road_top_performers():
     assert all(frame["id"] != "FactorONE2026" for frame in tt["frames"])
 
 
+@pytest.mark.parametrize("stage,index", [(0, 0), (5, 1)])
+def test_sworks_sl8_uses_its_own_stats_and_outperforms_non_team_lab71(stage, index):
+    road = app.test_client().get("/api/top_performers").get_json()
+    sworks = next(frame for frame in road["frames"]
+                  if frame["name"] == "Specialized S-Works Tarmac SL8")
+    lab71 = next(frame for frame in road["frames"]
+                 if frame["id"] == "CannondaleSuperSixEVOLAB712024")
+    source = get_bike_database().frames["SWorksTarmacSL82024"]
+
+    assert sworks["id"] == source["frameid"]
+    assert sworks["cda"][index] == pytest.approx(source["framecda_bias_stages"][stage])
+    assert sworks["weight"][index] == pytest.approx(source["frameweight_g_stages"][stage])
+    assert sworks["cda"][index] < lab71["cda"][index]
+    assert sworks["weight"][index] < lab71["weight"][index]
+
+
 @pytest.mark.parametrize("endpoint", ["/api/top_performers", "/api/top_performers_tt"])
 def test_dt_swiss_65_remains_available_but_unchecked_by_default(endpoint):
     data = app.test_client().get(endpoint).get_json()

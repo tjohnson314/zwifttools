@@ -2127,7 +2127,7 @@ _REFERENCE_FRAME_FOLDER = 'Zwift_Carbon'
 _REFERENCE_WHEEL_NAME = 'LOC_WHEELNAME_ZWIFT_32MM_CARBON'  # "Zwift 32mm Carbon"
 
 # Manually curated road frames, based on Eric's (ZwiftInsider) Top Performers chart.
-# game-frame folder -> display label (insertion order = chart order).
+# game-frame ID -> display label (insertion order = chart order).
 _ERIC_FRAMES = {
     'CannondalePong': 'Cannondale R4000 Roller Blade',
     'CannondaleSuperSixEVOLAB712024': 'Cannondale SuperSix Evo LAB71',
@@ -2143,7 +2143,7 @@ _ERIC_FRAMES = {
     'ScottAddict2021': 'Scott Addict RC',
     'SpecializedAethos2021': 'Specialized Aethos S-Works',
     'SpecializedProject74': 'Specialized Project 74',
-    'SpecializedTarmacSL82024': 'Specialized S-Works Tarmac SL8',
+    'SWorksTarmacSL82024': 'Specialized S-Works Tarmac SL8',
     'SpecializedTarmacSL92026': 'Specialized Tarmac SL9',
     'SpecializedVenge2019': 'Specialized Venge S-Works 2019',
     'VanRyselRCRPro2023': 'Van Rysel RCR Pro',
