@@ -116,7 +116,8 @@
                 <label for="avgPower">Normalized Power Target (W)</label>
                 <input type="number" id="avgPower" value="250" min="50" max="2000" step="5"
                        oninput="updateWperKg()">
-                <p class="field-hint">The plan holds this NP (30 s rolling, 4th-power weighted).</p>
+                <p class="field-hint">The simulated plan is calibrated to this NP (30 s rolling, 4th-power weighted).
+                    Individual section power may be higher or lower.</p>
             </div>
 
             <div class="wpkg-display" id="wpkgDisplay">— W/kg</div>

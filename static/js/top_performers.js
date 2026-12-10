@@ -158,7 +158,10 @@
   async function updateContours(bounds) {
     const requestId = ++contourRequest;
     const status = document.getElementById('contourStatus');
-    const conditions = { ...bounds, surface: document.getElementById('surfaceType').value };
+    const conditions = {
+      ...bounds, surface: document.getElementById('surfaceType').value,
+      upgrade_level: level === 0 ? 0 : 5,
+    };
     const draftLevel = Number(document.getElementById('draftLevel').value);
     if (!Number.isFinite(draftLevel) || draftLevel < 0 || draftLevel > 100) {
       status.textContent = 'Draft level must be between 0 and 100.';

@@ -5,6 +5,7 @@ import pytest
 from scipy.optimize import brentq
 
 from app import app, _build_top_performers_data
+from bike_comparison.bike_data import get_bike_database
 from bike_comparison.physics import calculate_power_for_speed, rider_cda
 from shared.surface_lookup import surface_types_to_crr
 
@@ -92,13 +93,14 @@ def contour_conditions():
                 xMin=-0.02, xMax=0.07, yMin=-2000, yMax=5000)
 
 
+@pytest.mark.parametrize("upgrade_level", [0, 5])
 @pytest.mark.parametrize("gradient,surface,draft_fraction", [
     (0, 'Tarmac', 0), (5, 'Dirt', 0), (-8, 'Tarmac', 0),
     (0, 'Tarmac', 0.5), (5, 'Dirt', 1), (-8, 'Tarmac', 1),
 ])
-def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, surface, draft_fraction):
+def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, surface, draft_fraction, upgrade_level):
     conditions = contour_conditions()
-    conditions.update(gradient=gradient, surface=surface)
+    conditions.update(gradient=gradient, surface=surface, upgrade_level=upgrade_level)
     if draft_fraction:
         conditions['draft_fraction'] = draft_fraction
     response = app.test_client().post('/api/top_performers/contours', json=conditions)
@@ -109,6 +111,9 @@ def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, 
     ref_cda = ref['referenceFrame']['cda'] + ref['referenceWheel']['cda']
     ref_mass = (ref['referenceFrame']['weight'] + ref['referenceWheel']['weight']) / 1000
     crr = surface_types_to_crr(np.array([surface]))[0]
+    bike = get_bike_database().get_bike_stats(
+        'FactorONE2026', 'dtswissarc1100dicut85disc', upgrade_level)
+    crr -= bike.crr_reduction
 
     def power(speed, x, y):
         return calculate_power_for_speed(speed, gradient / 100, 75,
@@ -129,6 +134,14 @@ def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, 
             assert power(contour['speed'] / 3.6, point['x'], point['y']) == pytest.approx(250)
 
 
+def test_curated_frames_share_the_reference_rolling_resistance_upgrade():
+    db = get_bike_database()
+    reference = db.frames['Zwift_Carbon']['framecrr_reduction_stages']
+    for variant in ('road', 'tt'):
+        for frame in _build_top_performers_data(variant)['frames']:
+            assert db.frames[frame['id']]['framecrr_reduction_stages'] == reference
+
+
 @pytest.mark.parametrize("changes", [
     {'weight': 0}, {'height': -1}, {'power': 0}, {'gradient': True},
     {'surface': 'Unknown'}, {'surface': []}, {'xMax': -0.03}, {'xMax': 1},
@@ -136,6 +149,8 @@ def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, 
     {'draft_fraction': -0.01}, {'draft_fraction': 1.01}, {'draft_fraction': True},
     {'draft_fraction': '0.5'}, {'draft_fraction': None},
     {'draft_fraction': float('nan')}, {'draft_fraction': float('inf')},
+    {'upgrade_level': True}, {'upgrade_level': 3}, {'upgrade_level': 5.0},
+    {'upgrade_level': '5'}, {'upgrade_level': None},
 ])
 def test_invalid_contour_conditions_are_reported(changes):
     conditions = contour_conditions()

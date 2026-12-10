@@ -1131,38 +1131,42 @@ def plan_tt_pacing(
             bucket_power[m] = (float(np.sum(power[m] * time_arr[m])) / tw
                                if tw > 0 else float(np.mean(power[m])))
 
-        def np_for_scale(s):
-            pw = bucket_power * s
-            forward_sim(pw)
-            return _normalized_power(pw, time_arr), pw
+        power = bucket_power
 
-        np_base, _ = np_for_scale(1.0)
-        if np_base > 0.0:
-            # NP rises monotonically with the scale, so bracket then bisect.
-            s_lo, s_hi = 0.1, 1.0
+    # The discrete speed grid makes NP jump across the target. Calibrate both
+    # full-detail and bucketed plans continuously against the momentum simulation.
+    base_power = power
+
+    def np_for_scale(s):
+        pw = np.minimum(base_power * s, p_max)
+        forward_sim(pw)
+        return _normalized_power(pw, time_arr), pw
+
+    np_base, _ = np_for_scale(1.0)
+    if np_base > 0.0:
+        s_lo, s_hi = 0.1, 1.0
+        np_hi, _ = np_for_scale(s_hi)
+        expand = 0
+        while np_hi < power_target_w and expand < 40:
+            s_hi *= 1.5
             np_hi, _ = np_for_scale(s_hi)
-            expand = 0
-            while np_hi < power_target_w and expand < 40:
-                s_hi *= 1.5
-                np_hi, _ = np_for_scale(s_hi)
-                expand += 1
+            expand += 1
+        np_low, _ = np_for_scale(s_lo)
+        while np_low > power_target_w and expand < 80:
+            s_lo *= 0.5
             np_low, _ = np_for_scale(s_lo)
-            while np_low > power_target_w and expand < 80:
-                s_lo *= 0.5
-                np_low, _ = np_for_scale(s_lo)
-                expand += 1
-            for _ in range(bisection_iterations):
-                s_mid = 0.5 * (s_lo + s_hi)
-                np_mid, _ = np_for_scale(s_mid)
-                if np_mid < power_target_w:
-                    s_lo = s_mid
-                else:
-                    s_hi = s_mid
-            power = bucket_power * (0.5 * (s_lo + s_hi))
-        else:
-            power = bucket_power
-        forward_sim(power)
+            expand += 1
+        for _ in range(bisection_iterations):
+            s_mid = 0.5 * (s_lo + s_hi)
+            np_mid, _ = np_for_scale(s_mid)
+            if np_mid < power_target_w:
+                s_lo = s_mid
+            else:
+                s_hi = s_mid
+        _, power = np_for_scale(0.5 * (s_lo + s_hi))
+    forward_sim(power)
 
+    if do_bucket:
         # One table row per bucket (power is constant within each).
         bucket_sections = []
         for b in range(len(boundaries) - 1):

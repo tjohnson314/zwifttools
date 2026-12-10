@@ -231,6 +231,45 @@ def test_tt_missing_surfaces_preserves_custom_crr_fallback():
     assert result.crr == [0.011] * 6
 
 
+@pytest.mark.parametrize("grade,target,num_buckets", [
+    (0, 150, None), (0, 300, None), (0, 450, None),
+    (.03, 300, None), (-.03, 300, None),
+    (0, 300, 1), (.03, 300, 3),
+])
+def test_tt_matches_power_target_between_speed_grid_steps(grade, target, num_buckets):
+    route = RouteProfile(
+        "Power target", np.array([0., 500., 1000., 1500.]),
+        np.array([0., grade * 500, 0., 0.]),
+        surfaces=np.full(4, "Tarmac"),
+    )
+    result = plan_tt_pacing(
+        route, 75., 1.8, 8., .3, target,
+        max_chunk_m=50., num_buckets=num_buckets,
+    )
+
+    assert result.normalized_power_w == pytest.approx(target, abs=.1)
+    if grade == 0:
+        assert result.avg_power_w == pytest.approx(target, abs=.1)
+        assert result.min_power_w == pytest.approx(target, abs=.1)
+        assert result.max_power_w == pytest.approx(target, abs=.1)
+        assert result.power_w == [target] * len(result.power_w)
+
+
+@pytest.mark.parametrize("num_buckets", [None, 3])
+def test_tt_power_calibration_preserves_the_power_ceiling(num_buckets):
+    route = RouteProfile(
+        "Capped power", np.array([0., 500., 1000., 1500.]),
+        np.array([0., 25., 0., 0.]), surfaces=np.full(4, "Tarmac"),
+    )
+    result = plan_tt_pacing(
+        route, 75., 1.8, 8., .3, 300.,
+        max_chunk_m=50., max_power_mult=1.01, num_buckets=num_buckets,
+    )
+
+    assert result.normalized_power_w == pytest.approx(300., abs=.1)
+    assert result.max_power_w <= 303.
+
+
 @pytest.mark.parametrize("surface,base_crr", [("Tarmac", .004), ("Dirt", .016), (None, .011)])
 def test_tt_drivetrain_upgrade_reduces_surface_or_fallback_resistance(surface, base_crr):
     route = RouteProfile(name="Flat", distance_m=np.array([0., 300.]), altitude_m=np.zeros(2),

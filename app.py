@@ -2381,6 +2381,10 @@ def api_top_performers_contours():
     if (isinstance(draft_fraction, bool) or not isinstance(draft_fraction, (int, float))
             or not math.isfinite(draft_fraction) or not 0 <= draft_fraction <= 1):
         return jsonify({'error': 'draft_fraction must be a finite number between 0 and 1.'}), 400
+    upgrade_level = body.get('upgrade_level', 0)
+    if (isinstance(upgrade_level, bool) or not isinstance(upgrade_level, int)
+            or upgrade_level not in (0, 5)):
+        return jsonify({'error': 'upgrade_level must be 0 or 5.'}), 400
     aero_factor = 1 - 0.40 * draft_fraction
     if body['xMin'] >= body['xMax'] or body['yMin'] >= body['yMax']:
         return jsonify({'error': 'Chart bounds must be increasing.'}), 400
@@ -2396,6 +2400,8 @@ def api_top_performers_contours():
         return jsonify({'error': 'Rider size produces non-positive total CdA or mass in the chart.'}), 400
     gradient = body['gradient'] / 100
     crr = float(surface_types_to_crr(np.array([body['surface']]))[0])
+    # All curated road and TT frames share this rolling-resistance upgrade.
+    crr -= get_db().frames[_REFERENCE_FRAME_FOLDER]['framecrr_reduction_stages'][upgrade_level]
 
     def power_at(speed, x, y):
         return calculate_power_for_speed(

@@ -145,6 +145,17 @@ test('shared TT links initialize the TT chart and active toggle', async () => {
     assert.match(elements.pointCount.textContent, /2 TT data points/);
 });
 
+test('contours follow the upgrade level across road and TT modes', async () => {
+    const { elements, requests } = await chartContext();
+    assert.equal(requests.at(-1).body.upgrade_level, 0);
+    elements.lvl5Btn.click();
+    assert.equal(requests.at(-1).body.upgrade_level, 5);
+    elements.ttBtn.click();
+    assert.equal(requests.at(-1).body.upgrade_level, 5);
+    elements.lvl0Btn.click();
+    assert.equal(requests.at(-1).body.upgrade_level, 0);
+});
+
 test('HTTP failures produce a visible error instead of a misleading chart', async () => {
     const { elements, charts } = await chartContext({ failure: true });
     assert.equal(charts.length, 0);

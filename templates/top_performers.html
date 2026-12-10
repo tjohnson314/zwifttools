@@ -277,6 +277,8 @@
         <p>
             The plotted upgrades use packaged definitions. Rolling-resistance
             rewards change Crr rather than CdA or mass, so they do not move points on these two axes.
+            Level 5 speed contours include the cumulative Crr reduction earned at Level 3,
+            shared by all road and TT frames on this chart; Level 0 contours use the base surface Crr.
             Packaged definitions are not proof of server-side behavior.
         </p>
 
@@ -295,8 +297,8 @@
             height and weight, sea-level air density, no wind and no drivetrain loss.
             Drafting uses the pacing planner's slider: None at zero, up to 40% reduction
             in total rider-plus-bike aerodynamic drag at full draft. It does not reduce
-            rolling resistance or gravity. Surface Crr is shared across all bikes; frame-specific Crr upgrade rewards
-            are not represented by these two axes and are not included in the contours.
+            rolling resistance or gravity. Surface Crr, adjusted for the selected upgrade level,
+            is shared across all bikes. The reference CdA and mass remain fixed at Level 0.
             A descent can reverse the benefit of lower mass.
         </p>
 
