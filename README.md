@@ -238,6 +238,7 @@ status and unavailable profiles are reported without breaking the Roster tab.
 - Switch bike type with the **Road / TT** toggle at the top left, above Upgrade Level
 - Keep separate frame and wheel selections for each bike type while retaining the upgrade level
 - TT mode uses TT-specific wheel drag; both modes use the same stock road reference bike
+- The TT frame selection includes the 2026 Cervelo P5 rather than the older 2015 model, selected by default
 - Share TT mode with `/top-performers?bike=tt`; the old `/top-performers-tt` URL redirects there
 
 ### Race Replay

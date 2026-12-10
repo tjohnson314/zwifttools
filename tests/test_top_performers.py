@@ -64,6 +64,19 @@ def test_factor_one_is_available_in_road_top_performers():
 
 
 @pytest.mark.parametrize("stage,index", [(0, 0), (5, 1)])
+def test_tt_top_performers_uses_2026_p5_instead_of_2015(stage, index):
+    tt = app.test_client().get("/api/top_performers_tt").get_json()
+    p5 = next(frame for frame in tt["frames"] if frame["id"] == "CerveloP52026")
+    source = get_bike_database().frames["CerveloP52026"]
+
+    assert p5["name"] == "Cervelo P5 2026"
+    assert p5["cda"][index] == pytest.approx(source["framecda_bias_stages"][stage])
+    assert p5["weight"][index] == pytest.approx(source["frameweight_g_stages"][stage])
+    assert p5["default"]
+    assert all(frame["id"] != "CerveloP5" for frame in tt["frames"])
+
+
+@pytest.mark.parametrize("stage,index", [(0, 0), (5, 1)])
 def test_sworks_sl8_uses_its_own_stats_and_outperforms_non_team_lab71(stage, index):
     road = app.test_client().get("/api/top_performers").get_json()
     sworks = next(frame for frame in road["frames"]

@@ -2196,7 +2196,7 @@ _ERIC_TT_FRAMES = {
     'CadexTri2022': 'CADEX Tri',
     'CanyonSpeedmaxCRSLXDisc2021': 'Canyon Speedmax CF SLX Disc',
     'CanyonSpeedmaxCFR2026': 'Canyon Speedmax CFR',
-    'CerveloP5': 'Cervelo P5',
+    'CerveloP52026': 'Cervelo P5 2026',
     'CerveloP5x': 'Cervelo PX-Series',
     'CubeAerium2019': 'Cube Aerium',
     'FactorHanzo2026': 'Factor Hanzo',
@@ -2211,10 +2211,10 @@ _ERIC_TT_FRAMES = {
     'VanRyselRCRX2026': 'Van Rysel RCR-X',
     'VentumOne': 'Ventum One',
 }
-# TT frames checked by default in his chart.
+# TT frames checked by default.
 _ERIC_TT_FRAME_DEFAULTS = {
     'CadexTri2022', 'CanyonSpeedmaxCRSLXDisc2021', 'CanyonSpeedmaxCFR2026',
-    'FactorHanzo2026', 'FeltIA2019', 'ScottPlasma2022',
+    'CerveloP52026', 'FactorHanzo2026', 'FeltIA2019', 'ScottPlasma2022',
 }
 # TT wheels checked by default (same wheel set as the road chart).
 _ERIC_TT_WHEEL_DEFAULTS = {
