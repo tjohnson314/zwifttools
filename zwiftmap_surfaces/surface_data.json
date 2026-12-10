@@ -20,7 +20,7 @@
       "Dirt": 0.01,
       "Grass": 0.014,
       "Sand": 0.009,
-      "Gravel": 0.014
+      "Gravel": 0.009
     },
     "gravel_bike": {
       "Tarmac": 0.008,
@@ -31,7 +31,7 @@
       "Dirt": 0.009,
       "Grass": 0.016,
       "Sand": 0.008,
-      "Gravel": 0.006
+      "Gravel": 0.009
     }
   },
   "worlds": {

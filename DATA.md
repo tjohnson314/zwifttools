@@ -1169,7 +1169,7 @@ be logged. Generic equipment choices may still be remembered.
      - Split recorded power into: rolling resistance, aerodynamic drag, gravitational force, and a "draft" component (difference between recorded and theoretically required solo power)
      - Apply mass difference to kinetic/potential energy terms
      - Apply Cd difference to aero drag (preserving estimated draft fraction)
-   - **Power equation:** `P = (F_gravity + F_rolling + F_aero) × v / (1 - η)` with η = 2.5% drivetrain loss
+   - **Power equation:** `P = (F_gravity + F_rolling + F_aero) × v / (1 - η)` with η = 0 (no drivetrain loss), including recorded-telemetry comparisons and draft estimates
    - Compute NP for both actual and alternative power series
 5. **Return** `{ actual: {name, cd, weight}, alternative: {name, cd, weight}, summary: {total_kj, diff_kj, diff_pct, avg_watts_diff, np_diff}, chart_data: {time_min, distance_km, actual_watts, alternative_watts, watts_difference, draft_watts, gradient} }`
 
@@ -1599,14 +1599,20 @@ Returns the rider's data downsampled to 50 m intervals: `{ name, activity_id, we
 - `compute_crr_array(lats, lngs, world, bike_type)` — combined helper: surface detection + CRR lookup in one call
 - `get_bike_type_for_frame(frame_type)` — maps Zwift frame types (`Standard`, `TT`, `Gravel`, `MTB`) to CRR bike categories (`road_bike`, `mtb`, `gravel_bike`)
 
-CRR values:
+Base CRR values from [Zwift Insider's wheel-category table](https://zwiftinsider.com/crr/),
+before frame upgrade reductions:
 
 | Surface | Road Bike | MTB   | Gravel |
 | ------- | --------- | ----- | ------ |
-| Tarmac  | 0.004     | 0.004 | 0.004  |
-| Cobbles | 0.0065    | 0.005 | 0.0055 |
-| Dirt    | 0.025     | 0.006 | 0.008  |
-| Gravel  | 0.020     | 0.007 | 0.009  |
+| Tarmac  | 0.004     | 0.009 | 0.008  |
+| Brick   | 0.0055    | 0.009 | 0.008  |
+| Cobbles | 0.0065    | 0.009 | 0.008  |
+| Wood    | 0.0065    | 0.009 | 0.008  |
+| Snow    | 0.0055    | 0.014 | 0.006  |
+| Dirt    | 0.016     | 0.010 | 0.009  |
+| Grass   | 0.025     | 0.014 | 0.016  |
+| Sand    | 0.004     | 0.009 | 0.008  |
+| Gravel  | 0.012     | 0.009 | 0.009  |
 
 ### World Config (`shared/world_config.py`)
 
@@ -1648,7 +1654,7 @@ Azure Blob Storage wrapper — **no-op when `AZURE_STORAGE_CONNECTION_STRING` is
 
 ### Physics Engine (`bike_comparison/physics.py`)
 
-- **Power equation:** `P = (F_gravity + F_rolling + F_aero) × v / (1 - η)` with η = 0.025 (2.5% drivetrain loss)
+- **Power equation:** `P = (F_gravity + F_rolling + F_aero) × v / (1 - η)` with η = 0 (no drivetrain loss), using the shared `DRIVETRAIN_LOSS` constant throughout
   - `F_gravity = total_mass × g × gradient`
   - `F_rolling = total_mass × g × CRR`
   - `F_aero = 0.5 × ρ × CdA × v²` where CdA = Cd × frontal_area

@@ -292,7 +292,7 @@ def compare_bike_setups(
         
         # Aero difference - only applies based on how much aero drag we're actually experiencing
         # Calculate resistance power (what we'd need at steady state, no energy change)
-        resistance_power_solo = (f_rolling_actual + f_aero_actual) * safe_speed / (1 - 0.025)
+        resistance_power_solo = (f_rolling_actual + f_aero_actual) * safe_speed / (1 - DRIVETRAIN_LOSS)
         
         # Estimate what fraction of normal aero drag we're experiencing
         # Actual power minus energy change power = power going to resistance
@@ -310,7 +310,7 @@ def compare_bike_setups(
         f_resistance_diff = f_rolling_diff + f_aero_diff
         
         # Power difference from resistance
-        resistance_power_diff = f_resistance_diff * safe_speed / (1 - 0.025)
+        resistance_power_diff = f_resistance_diff * safe_speed / (1 - DRIVETRAIN_LOSS)
         
         # Total power difference = resistance diff + energy change diff
         power_diff = resistance_power_diff + energy_power_diff

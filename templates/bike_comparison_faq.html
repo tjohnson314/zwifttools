@@ -19,11 +19,17 @@
             It includes second-by-second data points for speed, power, gradient, altitude, cadence, and heart rate.
         </p>
         <p style="margin-top: 8px; color: #aaa; line-height: 1.6;">
-            Bike performance data (aerodynamic drag coefficient and rolling weight for every frame, wheelset, and upgrade level) comes from
-            <a href="https://zwifterbikes.web.app" target="_blank" style="color: #4fc3f7;">ZwifterBikes</a>,
-            which measures these values through controlled in-game speed tests. The physics model used to convert bike stats into
-            power estimates is documented on their
-            <a href="https://zwifterbikes.web.app/howitworks" target="_blank" style="color: #4fc3f7;">How It Works</a> page.
+            Frame and wheel weights and aerodynamic adjustments (CdA biases) come from data extracted directly from Zwift's game files.
+            The site uses bundled snapshots of that data, not a live equipment lookup.
+            Your selected frame upgrade level applies the cumulative aerodynamic, weight, and rolling-resistance rewards
+            defined in the game's upgrade data; wheels have no separate upgrade ladder.
+        </p>
+        <p style="margin-top: 8px; color: #aaa; line-height: 1.6;">
+            Our physics model combines those equipment stats with rider height and weight, recorded speed and elevation,
+            and surface-dependent rolling resistance where surface data is available. It accounts for air drag, rolling resistance,
+            and changes in kinetic and potential energy, with no drivetrain loss.
+            Drafting is inferred from recorded power rather than supplied directly by Zwift.
+            The resulting power comparisons are estimates, not a direct replay of Zwift's physics engine.
         </p>
     </details>
 
