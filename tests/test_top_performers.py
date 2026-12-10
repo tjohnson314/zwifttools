@@ -1,6 +1,12 @@
-import pytest
+import math
 
-from app import app
+import numpy as np
+import pytest
+from scipy.optimize import brentq
+
+from app import app, _build_top_performers_data
+from bike_comparison.physics import calculate_power_for_speed, rider_cda
+from shared.surface_lookup import surface_types_to_crr
 
 
 @pytest.mark.parametrize("query", ["", "?bike=tt"])
@@ -72,3 +78,77 @@ def test_internal_zi_mapping_is_not_downloadable():
     response = app.test_client().get("/data/frame_zi_match.json")
 
     assert response.status_code == 404
+
+
+def contour_conditions():
+    return dict(gradient=5, weight=75, height=180, power=250, surface='Tarmac',
+                xMin=-0.02, xMax=0.07, yMin=-2000, yMax=5000)
+
+
+@pytest.mark.parametrize("gradient,surface,draft_fraction", [
+    (0, 'Tarmac', 0), (5, 'Dirt', 0), (-8, 'Tarmac', 0),
+    (0, 'Tarmac', 0.5), (5, 'Dirt', 1), (-8, 'Tarmac', 1),
+])
+def test_speed_contours_match_shared_physics_and_cover_each_tenth_kph(gradient, surface, draft_fraction):
+    conditions = contour_conditions()
+    conditions.update(gradient=gradient, surface=surface)
+    if draft_fraction:
+        conditions['draft_fraction'] = draft_fraction
+    response = app.test_client().post('/api/top_performers/contours', json=conditions)
+    assert response.status_code == 200
+    contours = response.get_json()['contours']
+    assert contours
+    ref = _build_top_performers_data()
+    ref_cda = ref['referenceFrame']['cda'] + ref['referenceWheel']['cda']
+    ref_mass = (ref['referenceFrame']['weight'] + ref['referenceWheel']['weight']) / 1000
+    crr = surface_types_to_crr(np.array([surface]))[0]
+
+    def power(speed, x, y):
+        return calculate_power_for_speed(speed, gradient / 100, 75,
+                                         ref_mass - y / 1000,
+                                         (rider_cda(1.8, 75) + ref_cda - x) * (1 - 0.4 * draft_fraction), crr)
+
+    corner_speeds = [brentq(lambda v: power(v, x, y) - 250, 0, 1000) * 3.6
+                     for x in (conditions['xMin'], conditions['xMax'])
+                     for y in (conditions['yMin'], conditions['yMax'])]
+    assert [c['speed'] for c in contours] == [
+        tenth / 10 for tenth in range(math.ceil(min(corner_speeds) * 10),
+                                     math.floor(max(corner_speeds) * 10) + 1)]
+    for contour in contours:
+        assert len(contour['data']) == 2
+        for point in contour['data']:
+            assert conditions['xMin'] <= point['x'] <= conditions['xMax']
+            assert conditions['yMin'] <= point['y'] <= conditions['yMax']
+            assert power(contour['speed'] / 3.6, point['x'], point['y']) == pytest.approx(250)
+
+
+@pytest.mark.parametrize("changes", [
+    {'weight': 0}, {'height': -1}, {'power': 0}, {'gradient': True},
+    {'surface': 'Unknown'}, {'surface': []}, {'xMax': -0.03}, {'xMax': 1},
+    {'yMax': 100000}, {'power': '250'},
+    {'draft_fraction': -0.01}, {'draft_fraction': 1.01}, {'draft_fraction': True},
+    {'draft_fraction': '0.5'}, {'draft_fraction': None},
+    {'draft_fraction': float('nan')}, {'draft_fraction': float('inf')},
+])
+def test_invalid_contour_conditions_are_reported(changes):
+    conditions = contour_conditions()
+    conditions.update(changes)
+    response = app.test_client().post('/api/top_performers/contours', json=conditions)
+    assert response.status_code == 400
+    assert response.get_json()['error']
+
+
+def test_contours_are_vertical_when_mass_has_no_effect(monkeypatch):
+    monkeypatch.setattr('shared.surface_lookup.surface_types_to_crr',
+                        lambda surfaces: np.zeros(len(surfaces)))
+    conditions = contour_conditions()
+    conditions['gradient'] = 0
+    response = app.test_client().post('/api/top_performers/contours', json=conditions)
+    assert response.status_code == 200
+    contours = response.get_json()['contours']
+    assert contours
+    for contour in contours:
+        start, end = contour['data']
+        assert start['x'] == end['x']
+        assert start['y'] == conditions['yMin']
+        assert end['y'] == conditions['yMax']

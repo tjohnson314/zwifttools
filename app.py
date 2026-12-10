@@ -2362,6 +2362,77 @@ def api_top_performers_tt():
     return jsonify(_build_top_performers_data('tt'))
 
 
+@app.route('/api/top_performers/contours', methods=['POST'])
+def api_top_performers_contours():
+    """Equal-speed lines within the displayed equipment-reduction bounds."""
+    from shared.surface_lookup import DEFAULT_CRR, surface_types_to_crr
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'Expected a JSON object.'}), 400
+    names = ('gradient', 'weight', 'height', 'power', 'xMin', 'xMax', 'yMin', 'yMax')
+    for name in names:
+        value = body.get(name)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return jsonify({'error': f'{name} must be a finite number.'}), 400
+    if any(body[name] <= 0 for name in ('weight', 'height', 'power')):
+        return jsonify({'error': 'Weight, height and power must be positive.'}), 400
+    draft_fraction = body.get('draft_fraction', 0)
+    if (isinstance(draft_fraction, bool) or not isinstance(draft_fraction, (int, float))
+            or not math.isfinite(draft_fraction) or not 0 <= draft_fraction <= 1):
+        return jsonify({'error': 'draft_fraction must be a finite number between 0 and 1.'}), 400
+    aero_factor = 1 - 0.40 * draft_fraction
+    if body['xMin'] >= body['xMax'] or body['yMin'] >= body['yMax']:
+        return jsonify({'error': 'Chart bounds must be increasing.'}), 400
+    if not isinstance(body.get('surface'), str) or body['surface'] not in DEFAULT_CRR:
+        return jsonify({'error': 'Unknown surface type.'}), 400
+
+    data = _build_top_performers_data()
+    ref_cda = data['referenceFrame']['cda'] + data['referenceWheel']['cda']
+    ref_mass = (data['referenceFrame']['weight'] + data['referenceWheel']['weight']) / 1000
+    cda = rider_cda(body['height'] / 100, body['weight']) + ref_cda
+    mass = body['weight'] + ref_mass
+    if cda <= body['xMax'] or mass <= body['yMax'] / 1000:
+        return jsonify({'error': 'Rider size produces non-positive total CdA or mass in the chart.'}), 400
+    gradient = body['gradient'] / 100
+    crr = float(surface_types_to_crr(np.array([body['surface']]))[0])
+
+    def power_at(speed, x, y):
+        return calculate_power_for_speed(
+            speed, gradient, body['weight'], ref_mass - y / 1000, (cda - x) * aero_factor, crr)
+
+    speeds = []
+    for x in (body['xMin'], body['xMax']):
+        for y in (body['yMin'], body['yMax']):
+            upper = 1.0
+            while power_at(upper, x, y) < body['power']:
+                upper *= 2
+            speeds.append(brentq(lambda v: power_at(v, x, y) - body['power'], 0, upper) * 3.6)
+
+    contours = []
+    for tenth in range(math.ceil(min(speeds) * 10), math.floor(max(speeds) * 10) + 1):
+        kph = tenth / 10
+        speed = kph / 3.6
+        # P = base - aero*x - load*y, where y is a reduction in grams.
+        base = power_at(speed, 0, 0)
+        aero = calculate_power_for_speed(speed, 0, 0, 0, aero_factor, 0)
+        load = calculate_power_for_speed(speed, gradient, 0, 0.001, 0, crr)
+        ends = []
+        for y in (body['yMin'], body['yMax']):
+            x = (base - body['power'] - load * y) / aero
+            if body['xMin'] <= x <= body['xMax']:
+                ends.append({'x': x, 'y': y})
+        if load != 0:
+            for x in (body['xMin'], body['xMax']):
+                y = (base - body['power'] - aero * x) / load
+                if body['yMin'] <= y <= body['yMax']:
+                    ends.append({'x': x, 'y': y})
+        ends = list({(p['x'], p['y']): p for p in ends}.values())
+        if len(ends) >= 2:
+            contours.append({'speed': kph, 'data': [ends[0], ends[-1]]})
+    return jsonify({'contours': contours})
+
+
 # Raw extracted datasets downloadable from the Top Performers methodology section.
 _DOWNLOADABLE_DATA = {
     'game_frames.json',

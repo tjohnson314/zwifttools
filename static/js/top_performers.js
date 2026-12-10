@@ -17,6 +17,8 @@
   const bikeData = {};
   const selections = {};
   let chart = null;
+  let contourRequest = 0;
+  let draftSliderTimer = null;
   let level = 0;                      // 0 = stock (index 0), 1 = maxed (index 1)
   const frameColor = {};             // frame id -> color
   let selectedFrames = new Set();    // frame ids for the current bike type
@@ -84,6 +86,24 @@
     const config = {
       type: 'scatter',
       data: { datasets },
+      plugins: [{
+        id: 'speedLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx, scales } = chart;
+          ctx.save();
+          ctx.font = '12px sans-serif';
+          ctx.fillStyle = '#b6dce8';
+          ctx.textAlign = 'center';
+          for (const dataset of chart.data.datasets) {
+            if (dataset.speed == null) continue;
+            const [a, b] = dataset.data;
+            const x = scales.x.getPixelForValue((a.x + b.x) / 2);
+            const y = scales.y.getPixelForValue((a.y + b.y) / 2);
+            ctx.fillText(`${dataset.speed.toFixed(1)} km/h`, x, y - 6);
+          }
+          ctx.restore();
+        },
+      }],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -93,6 +113,7 @@
           tooltip: {
             callbacks: {
               label: (ctx) => {
+                if (ctx.dataset.speed != null) return `${ctx.dataset.speed.toFixed(1)} km/h steady-state`;
                 const p = ctx.raw;
                 return [
                   p.label,
@@ -120,9 +141,69 @@
 
     if (chart) { chart.destroy(); }
     chart = new Chart(document.getElementById('scatter'), config);
+    // Freeze the equipment-only auto-scaled view before adding contour datasets.
+    const bounds = {};
+    for (const axis of ['x', 'y']) {
+      bounds[`${axis}Min`] = chart.scales[axis].min;
+      bounds[`${axis}Max`] = chart.scales[axis].max;
+      chart.options.scales[axis].min = bounds[`${axis}Min`];
+      chart.options.scales[axis].max = bounds[`${axis}Max`];
+    }
     document.getElementById('pointCount').textContent =
       `${points.length} ${bikeType === 'tt' ? 'TT' : 'road'} data point${points.length === 1 ? '' : 's'} shown ` +
       `(frames at level ${level === 0 ? '0 / stock' : '5 / maxed'}, reference fixed at level 0).`;
+    updateContours(bounds);
+  }
+
+  async function updateContours(bounds) {
+    const requestId = ++contourRequest;
+    const status = document.getElementById('contourStatus');
+    const conditions = { ...bounds, surface: document.getElementById('surfaceType').value };
+    const draftLevel = Number(document.getElementById('draftLevel').value);
+    if (!Number.isFinite(draftLevel) || draftLevel < 0 || draftLevel > 100) {
+      status.textContent = 'Draft level must be between 0 and 100.';
+      return;
+    }
+    conditions.draft_fraction = draftLevel / 100;
+    for (const [key, id] of [
+      ['gradient', 'gradient'], ['weight', 'riderWeight'],
+      ['height', 'riderHeight'], ['power', 'riderPower'],
+    ]) {
+      const input = document.getElementById(id);
+      const value = Number(input.value);
+      if (input.value.trim() === '' || !Number.isFinite(value) || (key !== 'gradient' && value <= 0)) {
+        status.textContent = `Enter a ${key === 'gradient' ? 'finite' : 'positive'} ${key} to show speed contours.`;
+        return;
+      }
+      conditions[key] = value;
+    }
+    status.textContent = 'Calculating speed contours...';
+    try {
+      const response = await fetch('/api/top_performers/contours', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(conditions),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+      if (requestId !== contourRequest) return;
+      chart.data.datasets.push(...result.contours.map(contour => ({
+        label: `${contour.speed.toFixed(1)} km/h`, speed: contour.speed, data: contour.data,
+        showLine: true, borderColor: 'rgba(144,215,240,0.65)',
+        borderWidth: 1, borderDash: [5, 5], pointRadius: 0, pointHitRadius: 8,
+        order: 1,
+      })));
+      chart.update('none');
+      if (result.contours.length) {
+        const first = result.contours[0].speed.toFixed(1);
+        const last = result.contours[result.contours.length - 1].speed.toFixed(1);
+        status.textContent = `Dashed speed contours: ${first === last ? first : `${first} - ${last}`} km/h ` +
+          `(0.1 km/h increments, ${draftLevel === 0 ? 'solo estimate' : `${Math.round(draftLevel * 0.4)}% aero reduction`}).`;
+      } else {
+        status.textContent = 'No 0.1 km/h speed contours cross this view.';
+      }
+    } catch (error) {
+      if (requestId === contourRequest) status.textContent = `Speed contours unavailable: ${error.message}`;
+    }
   }
 
   function buildFrameList() {
@@ -173,6 +254,15 @@
   }
 
   function wireControls() {
+    document.getElementById('draftLevel').addEventListener('input', () => {
+      const reduction = Math.round(Number(document.getElementById('draftLevel').value) * 0.4);
+      document.getElementById('draftLevelValue').textContent = reduction > 0 ? `−${reduction}% aero` : 'None';
+      clearTimeout(draftSliderTimer);
+      draftSliderTimer = setTimeout(render, 220);
+    });
+    for (const id of ['gradient', 'riderWeight', 'riderHeight', 'riderPower', 'surfaceType']) {
+      document.getElementById(id).addEventListener('change', render);
+    }
     document.getElementById('roadBtn').addEventListener('click', () => setBikeType('road'));
     document.getElementById('ttBtn').addEventListener('click', () => setBikeType('tt'));
     document.getElementById('lvl0Btn').addEventListener('click', () => setLevel(0));

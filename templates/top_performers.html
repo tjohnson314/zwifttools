@@ -7,6 +7,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <title>Top Performers - Zwift Tools</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/help_tooltip.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -75,6 +76,12 @@
         }
         .hint { color: #8a8a9a; font-size: 0.78rem; line-height: 1.5; margin-top: 6px; }
         .count-badge { color: #8a8a9a; font-size: 0.8rem; font-weight: 400; }
+        .condition-field { display: block; font-size: 0.85rem; margin-bottom: 8px; }
+        .condition-field input, .condition-field select {
+            display: block; width: 100%; margin-top: 4px; padding: 7px 9px;
+            background: #16213e; color: #eee; border: 1px solid #555; border-radius: 6px;
+        }
+        #contourStatus { color: #b6dce8; }
 
         .docs {
             margin: 24px 0 40px;
@@ -124,7 +131,7 @@
     </header>
     <p class="subtitle">
         Aerodynamic &amp; weight advantage of road and time-trial frame + wheel combinations, relative to the
-        <strong>Zwift Carbon + Zwift 32mm Carbon</strong> reference bike. Up and to the right is faster.
+        <strong>Zwift Carbon + Zwift 32mm Carbon</strong> reference bike. Up and to the right is lighter and more aero.
     </p>
 
     <div class="layout">
@@ -139,6 +146,39 @@
             <div class="toggle-row">
                 <button class="toggle-btn active" data-level="0" id="lvl0Btn">Level 0 (Stock)</button>
                 <button class="toggle-btn" data-level="1" id="lvl5Btn">Level 5 (Maxed)</button>
+            </div>
+
+            <div class="panel-title">Steady-state speed</div>
+            <label class="condition-field">Gradient (%)
+                <input id="gradient" type="number" step="any" value="0" required>
+            </label>
+            <label class="condition-field">Rider weight (kg)
+                <input id="riderWeight" type="number" step="any" value="75" required>
+            </label>
+            <label class="condition-field">Rider height (cm)
+                <input id="riderHeight" type="number" step="any" value="180" required>
+            </label>
+            <label class="condition-field">Power (W)
+                <input id="riderPower" type="number" step="any" value="250" required>
+            </label>
+            <label class="condition-field">Surface type
+                <select id="surfaceType">
+                    <option>Tarmac</option><option>Brick</option><option>Wood</option>
+                    <option>Cobbles</option><option>Snow</option><option>Dirt</option>
+                    <option>Grass</option><option>Sand</option><option>Gravel</option>
+                </select>
+            </label>
+            <div class="condition-field">
+                <label for="draftLevel">Drafting: <span id="draftLevelValue">None</span></label><span
+                    class="help-icon" tabindex="0" role="button"
+                    aria-label="Drafting benchmarks">?<span class="help-tooltip">
+                    <strong>Benchmarks</strong><br>
+                    Theoretical max: −50% aero drag.<br>
+                    Elite riders holding the middle of the pack for a whole race
+                    achieve around −30%.
+                </span></span>
+                <input type="range" id="draftLevel" min="0" max="100" value="0" step="5">
+                <p class="hint">Constant aero-drag reduction from sitting in a draft (max −40%).</p>
             </div>
 
             <div class="panel-title">
@@ -170,6 +210,7 @@
                 <canvas id="scatter"></canvas>
             </div>
             <p class="hint" id="pointCount" role="status">Loading bike data...</p>
+            <p class="hint" id="contourStatus" role="status"></p>
         </div>
     </div>
 
@@ -182,7 +223,7 @@
             <strong>+0.012 m²</strong> at <strong>5,050 g</strong> and wheels at
             <strong>+0.000 m²</strong> / <strong>2,350 g</strong> — a combined
             <strong>0.012 m²</strong> bias and <strong>7,400 g</strong>. Up and to the right is
-            faster — more aerodynamic and lighter than the reference.
+            more aerodynamic and lighter than the reference; on descents, lighter is not always faster.
         </p>
 
         <h3>Where the numbers come from</h3>
@@ -221,15 +262,15 @@
         <p>
             For a given upgrade level, a bike's totals are the sum of its frame and wheel components.
             The reference totals are computed the same way, always at Level 0. The plotted reduction
-            is simply the reference minus the bike, so positive means better:
+            is simply the reference minus the bike, so positive means less drag or mass:
         </p>
         <span class="math">CdA reduction (m²) = ref_CdA − (frame_CdA + wheel_CdA)</span>
         <p>For TT frames, wheel_CdA is the wheel's TT-specific bias, including built-in wheelsets.</p>
         <span class="math">Weight reduction (g) = ref_weight − (frame_weight + wheel_weight)</span>
         <p>
             Because the reduction is measured relative to a common reference, the rider's own baseline
-            frontal area cancels out — the chart is independent of rider size and only reflects
-            equipment differences.
+            frontal area cancels out — the equipment points are independent of rider size and only
+            reflect equipment differences. Speed contours do depend on rider size.
         </p>
 
         <h3>Upgrade effects</h3>
@@ -237,6 +278,26 @@
             The plotted upgrades use packaged definitions. Rolling-resistance
             rewards change Crr rather than CdA or mass, so they do not move points on these two axes.
             Packaged definitions are not proof of server-side behavior.
+        </p>
+
+        <h3>Steady-state speed contours</h3>
+        <p>
+            Dashed lines join equipment combinations with the same modeled steady-state speed,
+            one line per 0.1 km/h within the equipment-only chart bounds. The contours do
+            not expand the chart view. At a fixed speed these
+            contours are straight lines, since drag power is linear in CdA and climbing
+            and rolling power are linear in mass. Hover a line to read its speed.
+            Gradient, rider weight, rider height, power, surface and drafting update the lines without
+            changing the raw equipment points. Negative gradients are supported.
+        </p>
+        <p>
+            Estimates use the shared Bike Comparison physics model, rider frontal area from
+            height and weight, sea-level air density, no wind and no drivetrain loss.
+            Drafting uses the pacing planner's slider: None at zero, up to 40% reduction
+            in total rider-plus-bike aerodynamic drag at full draft. It does not reduce
+            rolling resistance or gravity. Surface Crr is shared across all bikes; frame-specific Crr upgrade rewards
+            are not represented by these two axes and are not included in the contours.
+            A descent can reverse the benefit of lower mass.
         </p>
 
         <h3>Frame &amp; wheel selection</h3>

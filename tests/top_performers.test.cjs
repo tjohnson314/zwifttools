@@ -8,13 +8,15 @@ function element() {
     const listeners = {};
     const classes = new Set();
     return {
-        children: [], attributes: {}, disabled: true, textContent: '',
+        children: [], attributes: {}, disabled: true, textContent: '', value: '',
         classList: {
             toggle(name, active) { if (active) classes.add(name); else classes.delete(name); },
             contains(name) { return classes.has(name); },
         },
         addEventListener(name, callback) { listeners[name] = callback; },
         click() { listeners.click(); },
+        change() { listeners.change(); },
+        input() { listeners.input(); },
         setAttribute(name, value) { this.attributes[name] = value; },
         set innerHTML(value) {
             this.children = [];
@@ -26,7 +28,7 @@ function element() {
     };
 }
 
-async function chartContext({ bike = 'road', failure = false } = {}) {
+async function chartContext({ bike = 'road', failure = false, contourFailure = false } = {}) {
     const referenceFrame = { type: 'STANDARD', cda: 0.012, weight: 5050 };
     const referenceWheel = { cda: 0, cdaTT: -0.01, weight: 2350 };
     const wheel = { id: 'wheel', name: 'Wheel', cda: 0.001, cdaTT: -0.004, weight: 2000, default: true };
@@ -47,7 +49,10 @@ async function chartContext({ bike = 'road', failure = false } = {}) {
             ],
         },
     };
-    const elements = {};
+    const elements = Object.fromEntries(Object.entries({
+        gradient: '0', riderWeight: '75', riderHeight: '180',
+        riderPower: '250', surfaceType: 'Tarmac', draftLevel: '0',
+    }).map(([id, value]) => [id, Object.assign(element(), { value })]));
     const charts = [];
     const requests = [];
     const window = {
@@ -55,17 +60,28 @@ async function chartContext({ bike = 'road', failure = false } = {}) {
         history: { replaceState(state, title, url) { window.location.href = String(url); } },
     };
     const context = vm.createContext({
-        window, URL, console,
+        window, URL, console, setTimeout, clearTimeout,
         document: {
             getElementById(id) { return elements[id] ||= element(); },
             createElement() { return element(); },
         },
         Chart: function(canvas, config) {
             this.config = config;
+            this.data = config.data;
+            this.options = config.options;
+            this.scales = { x: { min: -0.01, max: -0.008 }, y: { min: -650, max: -550 } };
+            this.initialScaleOptions = JSON.parse(JSON.stringify(config.options.scales));
+            this.update = () => {};
             this.destroy = () => { this.destroyed = true; };
             charts.push(this);
         },
-        fetch: async url => {
+        fetch: async (url, options) => {
+            if (url === '/api/top_performers/contours') {
+                requests.push({ url, body: JSON.parse(options.body) });
+                return { ok: !contourFailure, json: async () => contourFailure
+                    ? { error: 'Invalid conditions' }
+                    : { contours: [{ speed: 40.1, data: [{ x: 0, y: 0 }, { x: 0.001, y: 100 }] }] } };
+            }
             requests.push(url);
             return { ok: !failure, status: failure ? 503 : 200, json: async () => datasets[url] };
         },
@@ -92,7 +108,8 @@ test('road mode preserves raw negative values and switches to TT-specific wheel 
     assert.equal(elements.roadBtn.attributes['aria-pressed'], 'false');
     assert.equal(new URL(window.location.href).searchParams.get('bike'), 'tt');
     assert.equal(charts[0].destroyed, true);
-    assert.deepEqual(requests.sort(), ['/api/top_performers', '/api/top_performers_tt']);
+    assert.deepEqual(requests.filter(r => typeof r === 'string').sort(),
+        ['/api/top_performers', '/api/top_performers_tt']);
 });
 
 test('switching retains upgrade level and separate frame and wheel selections', async () => {
@@ -132,4 +149,68 @@ test('HTTP failures produce a visible error instead of a misleading chart', asyn
     const { elements, charts } = await chartContext({ failure: true });
     assert.equal(charts.length, 0);
     assert.match(elements.pointCount.textContent, /Failed to load data:.*503/);
+});
+
+test('contours use editable conditions and preserve raw point bounds', async () => {
+    const { elements, charts, requests, points } = await chartContext();
+    const config = charts.at(-1).config;
+    assert.equal(config.data.datasets[1].speed, 40.1);
+    assert.equal(config.data.datasets[1].label, '40.1 km/h');
+    assert.equal(config.data.datasets[1].showLine, true);
+    assert.ok(config.options.scales.x.min < points()[0].x);
+    assert.ok(config.options.scales.y.min < points()[0].y);
+    assert.equal(charts.at(-1).initialScaleOptions.x.min, undefined);
+    assert.equal(charts.at(-1).initialScaleOptions.y.min, undefined);
+    const bounds = { xMin: -0.01, xMax: -0.008, yMin: -650, yMax: -550 };
+    for (const axis of ['x', 'y']) {
+        assert.equal(config.options.scales[axis].min, bounds[`${axis}Min`]);
+        assert.equal(config.options.scales[axis].max, bounds[`${axis}Max`]);
+    }
+    elements.gradient.value = '-8';
+    elements.riderPower.value = '300';
+    elements.surfaceType.value = 'Dirt';
+    elements.gradient.change();
+    await new Promise(resolve => setImmediate(resolve));
+    const conditions = requests.at(-1).body;
+    assert.equal(conditions.gradient, -8);
+    assert.equal(conditions.power, 300);
+    assert.equal(conditions.surface, 'Dirt');
+    assert.equal(conditions.weight, 75);
+    assert.equal(conditions.height, 180);
+    assert.equal(conditions.draft_fraction, 0);
+    for (const [key, value] of Object.entries(bounds)) assert.equal(conditions[key], value);
+    assert.equal(charts.at(-1).options.scales.x.min, config.options.scales.x.min);
+    assert.equal(charts.at(-1).options.scales.x.max, config.options.scales.x.max);
+    assert.equal(charts.at(-1).options.scales.y.min, config.options.scales.y.min);
+    assert.equal(charts.at(-1).options.scales.y.max, config.options.scales.y.max);
+    assert.equal(points()[0].y, -600);
+    assert.match(elements.contourStatus.textContent, /40\.1 km\/h/);
+});
+
+test('invalid conditions and contour failures are visible without hiding equipment', async () => {
+    const { elements, charts, points } = await chartContext({ contourFailure: true });
+    assert.match(elements.contourStatus.textContent, /unavailable: Invalid conditions/);
+    assert.equal(points().length, 1);
+    elements.riderWeight.value = '';
+    elements.riderWeight.change();
+    assert.match(elements.contourStatus.textContent, /positive weight/);
+    assert.equal(charts.at(-1).data.datasets.length, 1);
+});
+
+test('draft slider matches pacing reductions and updates contours without moving equipment', async () => {
+    const { elements, charts, requests, points } = await chartContext();
+    const originalPoints = JSON.stringify(points());
+    const originalBounds = JSON.stringify(charts.at(-1).options.scales);
+    for (const [level, reduction] of [[50, 20], [100, 40], [0, 0]]) {
+        const requestCount = requests.length;
+        elements.draftLevel.value = String(level);
+        elements.draftLevel.input();
+        assert.equal(elements.draftLevelValue.textContent, reduction ? `−${reduction}% aero` : 'None');
+        assert.equal(requests.length, requestCount);
+        await new Promise(resolve => setTimeout(resolve, 250));
+        assert.equal(requests.at(-1).body.draft_fraction, level / 100);
+        assert.equal(JSON.stringify(points()), originalPoints);
+        assert.equal(JSON.stringify(charts.at(-1).options.scales), originalBounds);
+        assert.ok(elements.contourStatus.textContent.includes(reduction ? `${reduction}% aero reduction` : 'solo estimate'));
+    }
 });
