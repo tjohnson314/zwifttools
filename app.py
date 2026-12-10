@@ -2150,10 +2150,10 @@ _ERIC_FRAMES = {
     'WilierFilanteSLRID22026': 'Wilier Filante SLR ID2',
     'Zwift_Concept': 'Zwift Concept 1 (Tron)',
 }
-# Frames checked by default in Eric's chart.
+# Frames checked by default, based on Eric's chart.
 _ERIC_FRAME_DEFAULTS = {
     'CannondalePong', 'CannondaleSuperSixEvo2026', 'CanyonAeroad2024',
-    'CanyonAeroadAlpecinPremierTech2026', 'CerveloS52026', 'SpecializedAethos2021',
+    'CanyonAeroadAlpecinPremierTech2026', 'CerveloS52026', 'FactorONE2026', 'SpecializedAethos2021',
     'SpecializedProject74', 'SpecializedTarmacSL92026', 'Zwift_Concept',
 }
 # The exact wheels Eric includes: (brand, model) -> display label (chart order).
@@ -2180,10 +2180,10 @@ _ERIC_WHEELS = {
     ('Zipp', 'Zipp454cc'): 'Zipp 454',
     ('Zipp', '858 Super9'): 'Zipp 858/Super9',
 }
-# Wheels checked by default in Eric's chart.
+# Wheels checked by default, based on Eric's chart.
 _ERIC_WHEEL_DEFAULTS = {
     ('BlackInc', 'BlackIncThreeZero2026'), ('Cadex', 'Cadex4SpokeDisc65'),
-    ('DTSwiss', 'ARC1100DICUT65'), ('DTSwiss', 'ARC1100DICUT85DISC'),
+    ('DTSwiss', 'ARC1100DICUT85DISC'),
     ('PrincetonCarbonWorks', 'MachTSV2Blur'),
     ('PrincetonCarbonWorks', 'Wake6560'), ('SwissSide', 'SwissSideHADRONUltimate650'),
     ('Reserve', 'ReserveInfinityDisc2026'), ('Shimano', 'ShimanoDuraAceC992026'),

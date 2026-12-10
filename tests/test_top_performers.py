@@ -58,8 +58,15 @@ def test_factor_one_is_available_in_road_top_performers():
     factor = next(frame for frame in road["frames"] if frame["id"] == "FactorONE2026")
     assert factor["name"] == "Factor ONE"
     assert factor["type"] == "STANDARD"
-    assert not factor["default"]
+    assert factor["default"]
     assert all(frame["id"] != "FactorONE2026" for frame in tt["frames"])
+
+
+@pytest.mark.parametrize("endpoint", ["/api/top_performers", "/api/top_performers_tt"])
+def test_dt_swiss_65_remains_available_but_unchecked_by_default(endpoint):
+    data = app.test_client().get(endpoint).get_json()
+    wheel = next(wheel for wheel in data["wheels"] if wheel["id"] == "DTSwiss|ARC1100DICUT65")
+    assert not wheel["default"]
 
 
 def test_source_upgrade_definitions_are_downloadable():
