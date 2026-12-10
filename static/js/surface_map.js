@@ -716,7 +716,9 @@ function renderRouteDetail(d) {
     startStatus.hidden = !d.start_geometry_status;
     startStatus.textContent = d.start_geometry_status === 'portal_spline'
         ? 'Native portal ascent (100%)' : d.start_geometry_status === 'missing_leadin'
-        ? 'Start geometry unavailable' : d.route_mode === 'free_ride' ? 'Spawn-range midpoint' : 'Native race approach';
+        ? 'Start geometry unavailable' : d.route_mode === 'free_ride'
+        ? d.start_spawn_source === 'meetup' ? 'Meetup spawn-range midpoint (free-ride fallback)' : 'Spawn-range midpoint'
+        : 'Native race approach';
     startStatus.title = d.start_position_source || '';
 
     const totalKm = ((d.distance_m + (d.leadin_distance_m ?? 0)) / 1000).toFixed(1);

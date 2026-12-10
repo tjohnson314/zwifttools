@@ -2126,8 +2126,8 @@ _HALO_BUILTIN_WHEELS = {
 _REFERENCE_FRAME_FOLDER = 'Zwift_Carbon'
 _REFERENCE_WHEEL_NAME = 'LOC_WHEELNAME_ZWIFT_32MM_CARBON'  # "Zwift 32mm Carbon"
 
-# The exact frames Eric (ZwiftInsider) includes in his Top Performers chart.
-# game-frame folder -> display label (insertion order = his chart order).
+# Manually curated road frames, based on Eric's (ZwiftInsider) Top Performers chart.
+# game-frame folder -> display label (insertion order = chart order).
 _ERIC_FRAMES = {
     'CannondalePong': 'Cannondale R4000 Roller Blade',
     'CannondaleSuperSixEVOLAB712024': 'Cannondale SuperSix Evo LAB71',
@@ -2136,6 +2136,7 @@ _ERIC_FRAMES = {
     'CanyonAeroadAlpecinPremierTech2026': 'Canyon Aeroad CFR Alpecin Premier-Tech',
     'CerveloS52021': 'Cervelo S5 2020',
     'CerveloS52026': 'Cervelo S5',
+    'FactorONE2026': 'Factor ONE',
     'FeltAR2018': 'Felt AR',
     'GiantTCRAdvancedSL2023': 'Giant TCR Advanced SL 2025',
     'PinarelloDogmaF2024': 'Pinarello Dogma F 2024',
@@ -2251,8 +2252,8 @@ def _frame_levels(frame):
 
 
 def _build_top_performers_data(variant='road'):
-    """Assemble the exact frame/wheel set Eric (ZwiftInsider) plots in his Top
-    Performers chart, computed from the WAD-extracted game data (per-level CdA
+    """Assemble the curated frame/wheel set based on ZwiftInsider's Top
+    Performers charts, computed from the WAD-extracted game data (per-level CdA
     bias + weight). ``variant`` selects the road ('road') or time-trial ('tt')
     frame/default set. The reference bike is always the Level 0 Zwift Carbon +
     Zwift 32mm Carbon, regardless of the chart's upgrade-level toggle."""

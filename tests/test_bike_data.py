@@ -87,9 +87,11 @@ def test_bike_extraction_preserves_localized_variants_and_their_components(monke
         "bikes/CanyonAeroadLiteralConfig.xml": config("Aeroad / SRAM", "frame", 1200000),
         "bikes/CanyonAeroadUnknownConfig.xml": config("LOC_MISSING", "frame", 1300000),
     }
-    monkeypatch.setattr(extractor, "read_wad_entries", lambda path:
+    monkeypatch.setattr(extractor, "read_wad_entries", lambda path, **kwargs:
                         {"Localization/Localization.xml": localization}
-                        if path.endswith("global.wad") else entries)
+                        if path.endswith("global.wad") else
+                        {"Entitlements/entitlements.json": b'{"entitlements":[]}'}
+                        if path.endswith("globalproj.wad") else entries)
     monkeypatch.setattr(extractor, "decrypt", lambda data: data.decode())
     configs = extractor.build_bike_configs("assets")
     index = {
@@ -110,6 +112,47 @@ def test_bike_extraction_preserves_localized_variants_and_their_components(monke
     assert frames["CanyonAeroadLiteral"]["display_name"] == "Aeroad / SRAM"
     assert frames["CanyonAeroadUnknown"]["display_name"] is None
     assert "LOC_MISSING" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name_loc,garage_key,category,expected", [
+    ("LOC_OLD", "LOC_GARAGE", "CYCLING_BIKE", "Garage bike"),
+    ("LOC_BASE", "LOC_GARAGE", "CYCLING_BIKE", "Original bike"),
+    ("Literal name", "LOC_GARAGE", "CYCLING_BIKE", "Literal name"),
+    ("LOC_OLD", "LOC_MISSING", "CYCLING_BIKE", None),
+    ("LOC_OLD", "LOC_GARAGE", "CYCLING_WHEEL", None),
+])
+def test_bike_names_fall_back_to_entitlement_garage_localization(
+        monkeypatch, capsys, name_loc, garage_key, category, expected):
+    from tools import extract_zwift_bikes as extractor
+
+    localization = b'''<ZL>
+        <Entry LOC_ID="LOC_BASE"><EN value="Original bike"/></Entry>
+        <Entry LOC_ID="LOC_GARAGE"><EN value="Garage bike"/></Entry>
+        </ZL>'''
+    registry = {"entitlements": [{
+        "category": category,
+        "associatedPaths": [r"data\BIKES\TestBikeConfig.xml"],
+        "unlockData": {"garageName": garage_key},
+    }]}
+    archives = {
+        "global.wad": {"Localization/Localization.xml": localization},
+        "globalproj.wad": {"Entitlements/entitlements.json": json.dumps(registry).encode()},
+        "bikes_config.wad": {
+            "bikes/TestBikeConfig.xml": (
+                f"<Bike><NameLoc>{name_loc}</NameLoc>"
+                "<Frame>data/bikes/Frames/TestBike/frame.xml</Frame></Bike>"
+            ).encode(),
+        },
+    }
+    monkeypatch.setattr(extractor, "read_wad_entries",
+                        lambda path, **kwargs: archives[Path(path).name])
+    monkeypatch.setattr(extractor, "decrypt", lambda data: data.decode())
+
+    config = extractor.build_bike_configs("assets")["TestBike"]
+
+    assert config["display_name"] == expected
+    assert config["name_loc"] == name_loc
+    assert ("LOC_OLD" in capsys.readouterr().err) == (expected is None)
 
 
 @pytest.mark.parametrize("reference_kind", ["xml", "model", "alias"])
@@ -148,9 +191,11 @@ def test_custom_wheel_extraction_drives_ownership(
             <CdABias>-0.001</CdABias></Component>""".encode()
         for i in range(2)
     }
-    monkeypatch.setattr(extractor, "read_wad_entries", lambda path:
+    monkeypatch.setattr(extractor, "read_wad_entries", lambda path, **kwargs:
                         {"Localization/Localization.xml": b"<ZL></ZL>"}
                         if path.endswith("global.wad") else
+                        {"Entitlements/entitlements.json": b'{"entitlements":[]}'}
+                        if path.endswith("globalproj.wad") else
                         wheels if path.endswith("data.wad") else entries)
     monkeypatch.setattr(extractor, "decrypt", lambda data: data.decode())
     configs = extractor.build_bike_configs("assets")

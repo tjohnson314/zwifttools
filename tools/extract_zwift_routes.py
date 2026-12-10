@@ -1140,7 +1140,11 @@ def build_route_versions(root, route, max_points=600, reference_paths=(),
                          "leadin_distance_m": route["leadin_distance_m"],
                          "leadin_ascent_m": route["leadin_ascent_m"], "road_ids": sorted(race_roads),
                          "road_paths": build_road_paths(race_entries)}}
-    location = route.get("start_locations", {}).get("free_ride")
+    locations = route.get("start_locations", {})
+    location = locations.get("free_ride")
+    meetup = locations.get("meetup")
+    if not (location or {}).get("spawn_area") and (meetup or {}).get("spawn_area"):
+        location = {**meetup, "spawn_source": "meetup"}
     if not location or route.get("event_only"):
         versions["free_ride"] = {"available": False}
         return versions

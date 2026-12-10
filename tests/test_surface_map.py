@@ -27,6 +27,30 @@ def test_world_lists_complete_directional_segments_without_changing_routes(monke
     assert data["routes"] == [{"name": "Route"}]
 
 
+@pytest.mark.parametrize("map_id, route_name", [
+    (1, "Road to Ruins"), (2, "Cobbled Climbs"), (3, "London Loop"),
+    (1, "Volcano Circuit"),
+])
+def test_surface_map_free_ride_summary_uses_selected_spawn_totals(map_id, route_name):
+    raw = next(route for route in surface_map._load_route_world(map_id)["routes"]
+               if route["name"] == route_name)
+    version = raw["route_versions"]["free_ride"]
+    summary = next(route for route in surface_map.get_world_surfaces(map_id)["routes"]
+                   if route["nameHash"] == raw["nameHash"])
+    assert "free_ride" in summary["available_modes"]
+    assert summary["free_ride_leadin_distance_m"] == version["leadin_distance_m"]
+    assert summary["free_ride_leadin_ascent_m"] == version["leadin_ascent_m"]
+    response = app_module.app.test_client().get(
+        f"/api/surface_map/route/{map_id}/{raw['nameHash']}?mode=free_ride")
+    assert response.status_code == 200
+    detail = response.get_json()
+    assert detail["route_mode"] == "free_ride"
+    assert detail["leadin_distance_m"] == summary["free_ride_leadin_distance_m"]
+    assert detail["start_spawn_source"] == version.get("spawn_source")
+    assert detail["leadin"]["d"] == pytest.approx(version["leadin"]["d"], abs=.051)
+    assert detail["start_locations"] == raw["start_locations"]
+
+
 def test_segment_detail_uses_the_simulated_geometry_with_no_leadin():
     metadata = next(segment for segment in list_segments() if segment["id"] == "1:-9223372027220687690")
     response = app_module.app.test_client().get("/api/surface_map/segment/1:-9223372027220687690")

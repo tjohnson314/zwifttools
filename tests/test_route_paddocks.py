@@ -47,6 +47,7 @@ def test_route_start_modes_preserve_spawn_ranges_and_missing_distances():
 def test_free_ride_approach_uses_native_spawn_midpoint_without_rescaling(direction, times):
     source = f'''<route name="Test" leadinDistanceInMeters="100" freeRideLeadinDistanceInMeters="70" />
         <spawn_area road="4" forward="{direction}" starttime="0.4" endtime="0.6" />
+        <private_spawn_area road="4" forward="{direction}" starttime="0.1" endtime="0.3" />
         <leadinhighrescheckpoint>
         <entry road="4" dir="{direction}" time="{times[0]}" x="0" y="0" z="0" />
         <entry road="4" dir="{direction}" time="{times[1]}" x="5000" y="0" z="0" />
@@ -61,6 +62,37 @@ def test_free_ride_approach_uses_native_spawn_midpoint_without_rescaling(directi
     assert version["leadin"]["d"][-1] == 50
     assert version["leadin"]["x"][0] == 50
     assert version["geometry_status"] == "native"
+    assert route["leadin"]["d"][-1] == 100
+
+
+@pytest.mark.parametrize("free_ride_metadata", ["", 'freeRideLeadinDistanceInMeters="999"'])
+@pytest.mark.parametrize("event_only", [False, True])
+def test_missing_free_ride_spawn_uses_meetup_unless_event_only(free_ride_metadata, event_only):
+    source = f'''<route name="Test" leadinDistanceInMeters="100"
+        meetupLeadinDistanceInMeters="70" meetupLeadinAscentInMeters="3"
+        eventOnly="{int(event_only)}" {free_ride_metadata} />
+        <private_spawn_area road="4" forward="1" starttime="0.4" endtime="0.6" />
+        <leadinhighrescheckpoint>
+        <entry road="4" dir="1" time="0" x="0" y="0" z="0" />
+        <entry road="4" dir="1" time="1" x="10000" y="0" z="0" />
+        </leadinhighrescheckpoint><highrescheckpoint>
+        <entry road="4" dir="1" time="1" x="10000" y="0" z="0" />
+        <entry road="4" dir="1" time="1.1" x="11000" y="0" z="0" />
+        </highrescheckpoint>'''.encode()
+    route = parse_route(source, 1, 10)
+    version = route["route_versions"]["free_ride"]
+    if event_only:
+        assert version == {"available": False}
+        return
+    assert version["available"]
+    assert version["spawn_source"] == "meetup"
+    assert version["spawn_area"] == route["start_locations"]["meetup"]["spawn_area"]
+    assert version["leadin_distance_m"] == 70
+    assert version["leadin_ascent_m"] == 3
+    assert version["leadin"]["d"][-1] == 50
+    assert version["leadin"]["x"][0] == 50
+    assert version["geometry_status"] == "native"
+    assert not (route["start_locations"].get("free_ride") or {}).get("spawn_area")
     assert route["leadin"]["d"][-1] == 100
 
 

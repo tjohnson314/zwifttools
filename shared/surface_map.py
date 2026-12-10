@@ -418,6 +418,10 @@ def get_world_surfaces(map_id: int) -> dict:
         return result
 
     for r in _load_route_world(map_id).get("routes", []):
+        free_ride = {
+            **r.get("start_locations", {}).get("free_ride", {}),
+            **r.get("route_versions", {}).get("free_ride", {}),
+        }
         routes.append({
             "nameHash": r.get("nameHash"),
             "name": r.get("name", ""),
@@ -427,8 +431,8 @@ def get_world_surfaces(map_id: int) -> dict:
             "leadin_ascent_m": r.get("leadin_ascent_m", 0.0),
             "sport_type": r.get("sport_type", 0),
             "event_only": r.get("event_only", False),
-            "free_ride_leadin_distance_m": r.get("start_locations", {}).get("free_ride", {}).get("leadin_distance_m"),
-            "free_ride_leadin_ascent_m": r.get("start_locations", {}).get("free_ride", {}).get("leadin_ascent_m"),
+            "free_ride_leadin_distance_m": free_ride.get("leadin_distance_m"),
+            "free_ride_leadin_ascent_m": free_ride.get("leadin_ascent_m"),
             "available_modes": [mode for mode, version in r.get("route_versions", {"race": {"available": True}}).items()
                                 if version.get("available")],
             "road_ids": {mode: version.get("road_ids", [road["road_id"] for road in r.get("road_nodes", [])])
@@ -694,6 +698,7 @@ def get_route(map_id: int, name_hash: int, mode: str | None = None) -> dict | No
         "available_modes": available_modes,
         "start_geometry_status": version.get("geometry_status"),
         "start_position_source": version.get("position_source"),
+        "start_spawn_source": version.get("spawn_source"),
         "fallback_paddock_road_id": version.get("fallback_paddock_road_id"),
         "fallback_paddock_basis": version.get("fallback_paddock_basis"),
         "start_locations": route.get("start_locations", {}),

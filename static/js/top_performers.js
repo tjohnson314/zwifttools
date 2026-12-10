@@ -1,6 +1,6 @@
 /* Top Performers scatter: CdA reduction vs weight reduction, per frame + wheel,
    relative to the (always Level 0) Zwift Carbon + Zwift 32mm Carbon reference bike.
-   Frame and wheel lists mirror the ZwiftInsider Top Performers chart. */
+   Frame and wheel lists are manually curated, based on ZwiftInsider's Top Performers charts. */
 (function () {
   'use strict';
 

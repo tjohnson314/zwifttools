@@ -206,6 +206,22 @@ def build_bike_configs(base: str) -> dict[str, dict]:
         for entry in root.findall("Entry")
         if (english := entry.find("EN")) is not None and english.get("value")
     }
+    registry_path = "Entitlements/entitlements.json"
+    registry = read_wad_entries(
+        os.path.join(base, "globalproj.wad"), keep_substrings=(registry_path,),
+    )
+    garage_names: dict[str, str] = {}
+    for entitlement in json.loads(registry[registry_path])["entitlements"]:
+        if entitlement["category"] != "CYCLING_BIKE":
+            continue
+        garage_key = entitlement.get("unlockData", {}).get("garageName")
+        if not garage_key:
+            continue
+        for path in entitlement["associatedPaths"]:
+            normalized = _norm_ref(path)
+            if normalized in garage_names and garage_names[normalized] != garage_key:
+                raise ValueError(f"Conflicting bike garage name keys: {path}")
+            garage_names[normalized] = garage_key
     cfg = read_wad_entries(os.path.join(base, "Bikes", "bikes_config.wad"))
     by_folder: dict[str, list[tuple[str, dict]]] = {}
     configs: dict[str, dict] = {}
@@ -237,7 +253,9 @@ def build_bike_configs(base: str) -> dict[str, dict]:
         display_name = names.get(name_loc)
         if name_loc and not name_loc.startswith("LOC_"):
             display_name = name_loc
-        elif name_loc and not display_name:
+        if not display_name:
+            display_name = names.get(garage_names.get(_norm_ref(name)))
+        if name_loc and not display_name:
             unresolved.append(name_loc)
         config_id = os.path.basename(name)[:-len("Config.xml")]
         record = {

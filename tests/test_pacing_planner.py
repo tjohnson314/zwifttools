@@ -488,11 +488,14 @@ def test_catalog_retains_declared_distances_without_claiming_missing_geometry_ex
     assert road_to_sky["free_ride_declared_leadin_distance_km"] == pytest.approx(.3828178405762)
 
 
-def test_real_start_modes_keep_map_and_model_distance_axes_aligned():
+@pytest.mark.parametrize("route_name", ["Volcano Circuit", "Road to Ruins"])
+def test_real_start_modes_keep_map_and_model_distance_axes_aligned(route_name):
     import app as module
     from bike_comparison import pacing_planner as planner
 
-    info = next(route for route in planner.list_routes() if route["name"] == "Volcano Circuit")
+    client = module.app.test_client()
+    routes = client.get("/api/tt_pacing/routes?mode=free_ride").get_json()["routes"]
+    info = next(route for route in routes if route["name"] == route_name)
     totals = {}
     for mode in ("race", "free_ride"):
         profile = planner.load_route_profile(str(info["id"]), info["name"], world=info["world"], mode=mode)
@@ -505,5 +508,8 @@ def test_real_start_modes_keep_map_and_model_distance_axes_aligned():
         assert data["route"]["d"][-1] == pytest.approx(profile.distance_m[-1], abs=.11)
         assert data["route"]["d"][0] == data["leadin"]["d"][-1]
         totals[mode] = profile.distance_m[-1]
-    assert totals["free_ride"] < totals["race"]
+    if route_name == "Volcano Circuit":
+        assert totals["free_ride"] < totals["race"]
+    else:
+        assert totals["free_ride"] > totals["race"]
     assert module.app.test_client().get("/api/tt_pacing/route_geometry?mode=bad").status_code == 400

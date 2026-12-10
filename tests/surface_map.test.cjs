@@ -785,6 +785,28 @@ test('portal detail identifies a native ascent rather than a world-specific appr
     }
 });
 
+test('free-ride detail identifies the meetup spawn fallback without changing other start labels', () => {
+    const elements = Object.fromEntries(['route-detail', 'rd-name', 'rd-start-status', 'rd-stats']
+        .map(id => [id, { style: {} }]));
+    const context = vm.createContext({ document: {
+        addEventListener() {}, getElementById: id => elements[id],
+    } });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/js/surface_map.js'), 'utf8'), context);
+    vm.runInContext('renderBreakdown = renderElevation = () => {};', context);
+    const detail = { name: 'Road to Ruins', start_geometry_status: 'native',
+        route_mode: 'free_ride', start_spawn_source: 'meetup',
+        distance_m: 29647.2, ascent_m: 274.8, leadin_distance_m: 1179.6235 };
+    for (const [changes, expected] of [
+        [{}, 'Meetup spawn-range midpoint (free-ride fallback)'],
+        [{ start_spawn_source: null }, 'Spawn-range midpoint'],
+        [{ route_mode: 'race' }, 'Native race approach'],
+        [{ start_geometry_status: 'missing_leadin' }, 'Start geometry unavailable'],
+    ]) {
+        context.renderRouteDetail({ ...detail, ...changes });
+        assert.equal(elements['rd-start-status'].textContent, expected);
+    }
+});
+
 test('satellite mode uses GPS for native overlays, fit, markers and network toggle', async () => {
     const { context, elements, current } = satelliteContext();
     const state = current();

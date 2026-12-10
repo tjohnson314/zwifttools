@@ -91,6 +91,11 @@ bike config's `NameLoc`, resolved against the English entries in
 `Localization/Localization.xml` inside `assets/global.wad`. `game_frames.json`
 retains the internal `name`, localization key `name_loc`, and exact
 `display_name`; `BikeDatabase` uses the latter without CamelCase formatting.
+When `NameLoc` has no translation, the extractor matches the config's exact
+path to a `CYCLING_BIKE` record in `assets/globalproj.wad`'s
+`Entitlements/entitlements.json` and resolves its `unlockData.garageName`
+against the same English localization entries. Path matching ignores case
+and slash direction; valid `NameLoc` translations and literal names take precedence.
 Unresolved keys are reported during extraction and retain the existing
 internal-name fallback.
 
@@ -306,15 +311,25 @@ and road times are preserved; no paddock IDs or race start lines are inferred.
 Run `python tools\route_changes.py` after refreshing route data to report new
 routes and renames in `zwift_routes/index.json` compared with `HEAD`. Staged
 and unstaged changes are included; no commit is needed. Use `--base <revision>`
-to compare against another Git revision.
+to compare against another Git revision. The script also compares
+`zwift_routes/world_<mapID>.json` and `zwift_routes/video_routes.json` to report
+new segments and distance changes on existing routes and segments.
 
-Both tables show friendly world names alongside the raw world identifiers,
+The tables show friendly world names alongside the raw world identifiers,
 such as `Richmond (world2)`. Unrecognized worlds retain their raw identifiers.
 
 Routes are matched by world (`mapID`) and `nameHash`; matching routes with
 changed names appear in a separate previous-name/new-name table. Routes without
 a `nameHash` use their name as identity, so name changes for those routes appear
-as additions. Other metadata changes are not reported.
+as additions. Segment matching uses the segment hash (or name when no hash is
+available), direction, and occurrence within the route, so repeated passages are
+retained and inserting a segment does not mark later segments as changed.
+
+Distance tables show previous/new values in meters without rounding: route
+`distance_m` and `leadin_distance_m`, and segment `distance_m`,
+`declared_distance_m`, and `max_distance_m`. Missing values are labeled
+`missing`. New segments include those on newly added routes. Removed segments,
+geometry-only changes, and other metadata changes are not reported.
 
 ### Route Start Versions
 
@@ -325,7 +340,13 @@ omitting it preserves the previous display behavior for other consumers.
 Race mode restores the raw native lead-in, including recorded paddock sections
 that the legacy display can omit. Free Ride uses the midpoint of the source
 `spawn_area` road-time range, followed along native checkpoints to the main
-route start. A same-world reference path supplies missing approach coverage
+route start. If that spawn area is absent, it uses the meetup
+`private_spawn_area` and meetup lead-in totals instead, recording
+`spawn_source: "meetup"` on the free-ride version. Explicit free-ride spawn
+areas take precedence, and event-only routes remain unavailable in Free Ride.
+The surface map route list uses the selected version's lead-in totals, and its
+route detail labels meetup-spawn fallbacks explicitly.
+A same-world reference path supplies missing approach coverage
 only if it reaches the same road/time start within 2 m. These representative
 spawn positions are not observations of an individual rider's actual spawn.
 Declared mode distances stay separate from measured geometry; no rescaling
@@ -335,8 +356,9 @@ from free-ride views. Missing start geometry is explicitly indicated, and
 routes without a free-ride definition disable that option.
 
 All 389 numeric-world definitions retain their existing course and raw lead-in
-data. There are 307 available free-ride definitions, with native approach
-coverage for 300; seven have unlocated approach geometry. Race metadata also
+data. There are 325 available free-ride definitions, including 18 using meetup
+spawns, with native approach coverage for 318; seven have unlocated approach
+geometry. Race metadata also
 records the longest sampled road in the associated paddock group as an
 inferred fallback, breaking exact length ties by lower road ID. It does not
 replace a native reference approach or invent unverified paddock connections.
@@ -976,7 +998,7 @@ integrate velocity so a stopped rider can accelerate downhill without a
 numerical minimum speed. Zero-distance geometry joins have no traversal time;
 gradients are computed only over positive-distance edges without clipping.
 The profile always uses the explicit `free_ride` version, including native spawn
-geometry rather than a racing paddock. The response includes
+geometry (or its meetup-spawn fallback) rather than a racing paddock. The response includes
 `route_mode: "free_ride"`; client-supplied modes cannot change this. Missing
 free-ride versions fail rather than falling back to race or ZwiftMap geometry.
 Missing positive-distance lead-in geometry fails explicitly when included;

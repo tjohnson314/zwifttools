@@ -1,7 +1,8 @@
-"""Report new and renamed routes in the working tree, grouped by world."""
+"""Report new routes, renames, new segments, and route/segment distance changes."""
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import subprocess
 import sys
@@ -29,6 +30,103 @@ def load_base(base: str) -> list[dict]:
         encoding="utf-8",
     )
     return json.loads(raw)
+
+
+def load_world_routes(base: str | None = None) -> list[dict]:
+    if base is None:
+        paths = (ROOT / "zwift_routes").glob("*.json")
+    else:
+        names = subprocess.check_output(
+            ["git", "ls-tree", "-r", "--name-only", base, "--", "zwift_routes"],
+            cwd=ROOT, text=True, encoding="utf-8",
+        )
+        paths = (Path(name) for name in names.splitlines())
+    routes = []
+    for path in sorted(paths):
+        if path.name != "video_routes.json" and not (
+            path.stem.startswith("world_") and path.stem[6:].isdigit()
+        ):
+            continue
+        if base is None:
+            world = json.loads(path.read_text(encoding="utf-8"))
+        else:
+            raw = subprocess.check_output(
+                ["git", "show", f"{base}:{path.as_posix()}"],
+                cwd=ROOT, text=True, encoding="utf-8",
+            )
+            world = json.loads(raw)
+        routes.extend(
+            {"mapID": world["mapID"], "world": world["world"], **route}
+            for route in world["routes"]
+        )
+    return routes
+
+
+def segments_by_key(route: dict) -> dict[tuple, dict]:
+    seen: Counter = Counter()
+    segments = {}
+    for segment in route.get("segments", []):
+        identifier = segment.get("hash")
+        identity = (
+            identifier if identifier is not None else segment.get("name", ""),
+            segment.get("direction"),
+        )
+        occurrence = seen[identity]
+        seen[identity] += 1
+        segments[(*identity, occurrence)] = segment
+    return segments
+
+
+def distance_text(value: int | float | None) -> str:
+    return "missing" if value is None else str(value)
+
+
+def report_detail_changes(previous: list[dict], current: list[dict]) -> None:
+    previous_by_key = {key(route): route for route in previous}
+    new_segments = []
+    route_distances = []
+    segment_distances = []
+    for route in sorted(current, key=lambda route: (
+        route.get("mapID", 0), route.get("name", "").lower(),
+    )):
+        old_route = previous_by_key.get(key(route))
+        if old_route is not None:
+            for field in ("distance_m", "leadin_distance_m"):
+                before, after = old_route.get(field), route.get(field)
+                if before != after:
+                    route_distances.append((route, field, before, after))
+        old_segments = segments_by_key(old_route or {})
+        for segment_key, segment in segments_by_key(route).items():
+            old_segment = old_segments.get(segment_key)
+            if old_segment is None:
+                new_segments.append((route, segment))
+                continue
+            for field in ("distance_m", "declared_distance_m", "max_distance_m"):
+                before, after = old_segment.get(field), segment.get(field)
+                if before != after:
+                    segment_distances.append((route, segment, field, before, after))
+
+    print("\n| World | Route | New segment | Distance (m) |")
+    print("|---|---|---|---:|")
+    for route, segment in new_segments:
+        print(f"| {world_label(route)} | {route.get('name', '')} | "
+              f"{segment.get('name', '')} | {distance_text(segment.get('distance_m'))} |")
+    print(f"\n{len(new_segments)} new segment(s)")
+
+    print("\n| World | Route | Distance field | Previous (m) | New (m) |")
+    print("|---|---|---|---:|---:|")
+    for route, field, before, after in route_distances:
+        print(f"| {world_label(route)} | {route.get('name', '')} | {field} | "
+              f"{distance_text(before)} | {distance_text(after)} |")
+    print(f"\n{len(route_distances)} route distance change(s)")
+
+    print("\n| World | Route | Segment | Distance field | Previous (m) | New (m) |")
+    print("|---|---|---|---|---:|---:|")
+    for route, segment, field, before, after in segment_distances:
+        print(f"| {world_label(route)} | {route.get('name', '')} | "
+              f"{segment.get('name', '')} | {field} | "
+              f"{distance_text(before)} | {distance_text(after)} |")
+    print(f"\n{len(segment_distances)} segment distance change(s)")
 
 
 def key(route: dict) -> tuple[int, int | str]:
@@ -78,6 +176,7 @@ def main() -> int:
         old_name = previous[key(route)].get("name", "")
         print(f"| {world} | {old_name} | {route.get('name', '')} |")
     print(f"\n{len(renamed)} renamed route(s)")
+    report_detail_changes(load_world_routes(args.base), load_world_routes())
     return 0
 
 

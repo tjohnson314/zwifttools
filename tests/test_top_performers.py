@@ -44,6 +44,18 @@ def test_top_performers_datasets_keep_distinct_types_and_shared_reference():
     assert any(wheel["cdaTT"] != wheel["cda"] for wheel in tt["wheels"])
 
 
+def test_factor_one_is_available_in_road_top_performers():
+    client = app.test_client()
+    road = client.get("/api/top_performers").get_json()
+    tt = client.get("/api/top_performers_tt").get_json()
+
+    factor = next(frame for frame in road["frames"] if frame["id"] == "FactorONE2026")
+    assert factor["name"] == "Factor ONE"
+    assert factor["type"] == "STANDARD"
+    assert not factor["default"]
+    assert all(frame["id"] != "FactorONE2026" for frame in tt["frames"])
+
+
 def test_source_upgrade_definitions_are_downloadable():
     response = app.test_client().get("/data/game_upgrades.json")
 
