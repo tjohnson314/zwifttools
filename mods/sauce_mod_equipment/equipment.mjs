@@ -7,6 +7,7 @@ let debugEl;
 let refreshing = false;
 
 export function main() {
+    Common.initInteractionListeners();
     Common.settingsStore.setDefault({});
     fieldEls = {
         frame: document.querySelector('[data-field="bikeFrame"]'),

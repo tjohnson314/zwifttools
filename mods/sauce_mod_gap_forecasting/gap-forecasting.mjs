@@ -6,6 +6,7 @@ let forecastHorizon = 0;
 const directionEls = new Map();
 
 export function main() {
+    Common.initInteractionListeners();
     Common.settingsStore.setDefault({forecastHorizon: 0});
     forecastHorizon = Common.settingsStore.get('forecastHorizon') ?? 0;
 

@@ -15,6 +15,7 @@ let btnRecord, btnDownload, indicatorEl, statusTextEl, sampleCountEl,
 
 
 export function main() {
+    Common.initInteractionListeners();
     btnRecord = document.querySelector('.btn-record');
     btnDownload = document.querySelector('.btn-download');
     indicatorEl = document.querySelector('.indicator');

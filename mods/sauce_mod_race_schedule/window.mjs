@@ -4,6 +4,7 @@ import {ScheduleLoader, subgroupId} from './schedule.mjs';
 Common.enableSentry();
 
 export function main() {
+    Common.initInteractionListeners();
     const list = document.getElementById('schedule');
     const status = document.getElementById('status');
     const progress = document.getElementById('progress');

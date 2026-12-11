@@ -13,6 +13,7 @@ const riderIds = new Set();
 let btnRecord, btnDownload, indicatorEl, statusTextEl, riderCountEl, sampleCountEl, durationEl;
 
 export function main() {
+    Common.initInteractionListeners();
     btnRecord = document.querySelector('.btn-record');
     btnDownload = document.querySelector('.btn-download');
     indicatorEl = document.querySelector('.indicator');

@@ -9,6 +9,7 @@ let resultsEl;
 let statusEl;
 
 export function main() {
+    Common.initInteractionListeners();
     resultsEl = document.getElementById('results');
     statusEl = document.getElementById('status');
     Common.subscribe('athlete/self', entry => { void onEntry(entry); });

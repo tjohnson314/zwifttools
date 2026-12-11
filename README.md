@@ -425,6 +425,14 @@ python tools\extract_zwift_workouts.py --zwift-dir "C:\Program Files (x86)\Zwift
 
 Standalone browser overlays for [Sauce4Zwift](https://www.sauce.llc/), installed by dropping the mod folder into Sauce's mods directory.
 
+After updating, replace the installed mod folders and reopen their windows in
+Sauce to load the fixes. Each overlay and settings entry point initializes
+Sauce's interaction listeners before mod-specific setup, wiring custom title-bar
+Close and Minimize buttons to Sauce's native window actions. Closing a telemetry
+recorder does not automatically save its data; stop recording and download first.
+The incomplete legacy `sauce_mod_gap_ahead` copy has been removed; use
+`sauce_mod_gap_forecasting` instead.
+
 | Mod | Directory | Description |
 |-----|-----------|-------------|
 | **TTT Gaps** | `sauce_mod/` | Live inter-rider gap table for TTT pacing — shows gap distance (color-coded), power, and speed for nearby riders. Configurable target gap and team roster filter. |

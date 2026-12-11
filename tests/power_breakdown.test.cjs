@@ -37,7 +37,7 @@ async function harness(settings = {}) {
     const sandbox = vm.createContext({
         MODEL, createBikeResolver, initialData: ride(),
         Surface: {preload() {}, lookupStyle() { return {style: 'NORMAL'}; }},
-        Common: {enableSentry() {}, settingsStore: {
+        Common: {enableSentry() {}, initInteractionListeners() {}, settingsStore: {
             setDefault() {}, get(key) {
                 return key in settings ? settings[key] : key === 'physicalSpeed' ? false : undefined;
             },

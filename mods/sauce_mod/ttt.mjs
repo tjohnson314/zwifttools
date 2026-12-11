@@ -14,6 +14,7 @@ const refreshInterval = 1000;
 
 
 export function main() {
+    Common.initInteractionListeners();
     Common.settingsStore.setDefault({
         targetGapMeters: 2.0,
         teamAthleteIds: [],
@@ -156,6 +157,7 @@ function renderRows(rows) {
 
 
 export function settingsMain() {
+    Common.initInteractionListeners();
     Common.enableSentry();
     Common.settingsStore.setDefault({
         targetGapMeters: 2.0,

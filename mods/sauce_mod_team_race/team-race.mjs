@@ -30,6 +30,7 @@ let noDataEl, scoreboardEl, scoreRtbEl, scoreFellowshipEl,
 
 
 export function main() {
+    Common.initInteractionListeners();
     noDataEl = document.querySelector('.no-data');
     scoreboardEl = document.querySelector('.scoreboard');
     scoreRtbEl = document.getElementById('score-rtb');

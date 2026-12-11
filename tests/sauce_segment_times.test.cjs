@@ -124,7 +124,7 @@ test('overlay appends safe text for a nearby rider after loading Sauce segment d
     const dir = path.join(__dirname, '../mods/sauce_mod_segment_times');
     const asModule = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
     const trackerUrl = asModule(fs.readFileSync(path.join(dir, 'tracker.mjs'), 'utf8'));
-    const commonUrl = asModule('export const {enableSentry, subscribe, rpc} = globalThis.__segmentTest;');
+    const commonUrl = asModule('export const {enableSentry, initInteractionListeners, subscribe, rpc} = globalThis.__segmentTest;');
     const source = fs.readFileSync(path.join(dir, 'segment-times.mjs'), 'utf8')
         .replace("'/pages/src/common.mjs'", `'${commonUrl}'`)
         .replace("'./tracker.mjs'", `'${trackerUrl}'`);
@@ -138,6 +138,7 @@ test('overlay appends safe text for a nearby rider after loading Sauce segment d
     };
     globalThis.__segmentTest = {
         enableSentry() {},
+        initInteractionListeners() {},
         subscribe(event, callback) { subscriptions[event] = callback; },
         rpc: {async getCourseSegments() { return [forward]; }},
     };

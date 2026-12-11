@@ -82,6 +82,7 @@ function loadSettings() {
 
 
 export function main() {
+    Common.initInteractionListeners();
     Common.settingsStore.setDefault({...DEFAULTS});
     loadSettings();
 

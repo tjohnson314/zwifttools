@@ -88,7 +88,7 @@ test('Equipment Peek uses the stock refresh RPC, preserves unknown IDs, and repo
     let failure;
     let timer;
     const context = vm.createContext({
-        Common: {enableSentry() {}, settingsStore: {setDefault() {}},
+        Common: {enableSentry() {}, initInteractionListeners() {}, settingsStore: {setDefault() {}},
             rpc: {async getAthlete(id, options) {
                 assert.equal(id, 'self');
                 assert.deepEqual(Array.from(options.required), ['equipment']);
