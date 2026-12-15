@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 function dashboardContext(globals = {}) {
     const context = vm.createContext({
-        document: { addEventListener() {} },
+        document: { addEventListener() {}, getElementById() { return null; } },
         window: { ZwiftRider: { url: url => `${url}${url.includes('?') ? '&' : '?'}zwift_id=7681059` } },
         ...globals,
     });
@@ -184,7 +184,7 @@ test('Morton overlay uses the visible 1-second peak and covers one second throug
         showMortonModel = true;
     `, context);
     const dataset = context.buildMortonDataset();
-    assert.equal(dataset.label, 'Morton model (1s peak; 5/10/20 min fit)');
+    assert.equal(dataset.label, 'Morton model (adaptive upper envelope)');
     assert.equal(dataset.data.length, 8);
     assert.ok(Math.abs(dataset.data[0].y - (300 + 20000 / (1 + 20000 / 900))) < 0.001);
     assert.ok(Math.abs(dataset.data[1].y - (300 + 20000 / (5 + 20000 / 900))) < 0.001);
@@ -202,6 +202,167 @@ test('Morton fit omits unavailable or incompatible inputs without clipping raw d
     assert.equal(context.fitMortonModel([{ duration: 300, power: 400 }, { duration: 600, power: null }], 1200), null);
     assert.equal(context.fitMortonModel([{ duration: 300, power: 400 }, { duration: 600, power: 350 }], null), null);
     assert.equal(context.fitMortonModel([{ duration: 300, power: 1400 }, { duration: 600, power: 350 }], 1200), null);
+});
+
+function irregularEffortCurve() {
+    const cp = 300;
+    const wPrime = 20000;
+    const peakPower = 1200;
+    const model = duration => cp + wPrime / (duration + wPrime / (peakPower - cp));
+    const efforts = [210, 510, 1560];
+    const points = [];
+    for (let duration = 120; duration <= 3600; duration += 30) {
+        const power = Math.max(...efforts.map(effort => model(effort) * Math.min(1, effort / duration)));
+        points.push({ duration, power });
+    }
+    return { cp, wPrime, peakPower, model, efforts, points };
+}
+
+test('adaptive Morton fit recovers irregular maximal efforts rather than fixed-duration underestimates', () => {
+    const context = dashboardContext();
+    const { cp, wPrime, peakPower, efforts, points } = irregularEffortCurve();
+    const fit = context.fitMortonModel(points, peakPower);
+    const fixed = context.fitMortonModel(points.filter(point => [300, 600, 1200].includes(point.duration)), peakPower);
+    assert.ok(Math.abs(fit.cp / cp - 1) < 0.05, `CP ${fit.cp}`);
+    assert.ok(Math.abs(fit.wPrime / wPrime - 1) < 0.15, `W' ${fit.wPrime}`);
+    assert.ok(Math.abs(fit.cp - cp) < Math.abs(fixed.cp - cp));
+    assert.equal(fit.supports.length, 3);
+    for (const support of fit.supports) {
+        assert.ok(efforts.some(duration => Math.abs(Math.log(support.duration / duration)) < 0.15),
+            `Supporting duration ${support.duration}`);
+    }
+});
+
+test('weaker long-duration records do not pull the fit below maximal efforts ending at 16 minutes', () => {
+    const context = dashboardContext();
+    const { cp, wPrime, peakPower, model } = irregularEffortCurve();
+    const efforts = [240, 720, 960];
+    const points = Array.from({ length: 117 }, (_, index) => {
+        const duration = 120 + index * 30;
+        const power = Math.max(...efforts.map(effort => model(effort) * Math.min(1, effort / duration)));
+        return { duration, power };
+    });
+    const fit = context.fitMortonModel(points, peakPower);
+    for (const duration of efforts) {
+        const prediction = fit.cp + fit.wPrime / (duration + fit.timeConstant);
+        assert.ok(prediction >= model(duration) * 0.995, `Underpredicted maximal ${duration}s effort: ${prediction}`);
+    }
+    assert.ok(Math.abs(fit.cp / cp - 1) < 0.01, `CP ${fit.cp}`);
+    assert.ok(Math.abs(fit.wPrime / wPrime - 1) < 0.03, `W' ${fit.wPrime}`);
+});
+
+test('adaptive fit balances sampling density and is invariant to power units', () => {
+    const context = dashboardContext();
+    const { model, peakPower } = irregularEffortCurve();
+    const powerAt = duration => model(duration) * (duration >= 330 && duration <= 450 ? 0.85 : 1);
+    const points = Array.from({ length: 117 }, (_, index) => {
+        const duration = 120 + index * 30;
+        return { duration, power: powerAt(duration) };
+    });
+    const dense = [...points];
+    for (let duration = 331; duration < 450; duration++) {
+        if (duration % 30 !== 0) dense.push({ duration, power: powerAt(duration) });
+    }
+    const fit = context.fitMortonModel(points, peakPower);
+    const sampled = context.fitMortonModel(dense, peakPower);
+    assert.ok(Math.abs(sampled.cp / fit.cp - 1) < 0.01);
+    assert.ok(Math.abs(sampled.wPrime / fit.wPrime - 1) < 0.02);
+    const scaled = context.fitMortonModel(dense.map(point => ({ ...point, power: point.power / 75 })), peakPower / 75);
+    assert.ok(Math.abs(scaled.cp * 75 - sampled.cp) < 0.001);
+    assert.ok(Math.abs(scaled.wPrime * 75 - sampled.wPrime) < 0.1);
+});
+
+test('adaptive fit reports missing long coverage, finite-model failures, and incompatible raw data', () => {
+    const context = dashboardContext();
+    const { model, peakPower } = irregularEffortCurve();
+    const points = [120, 210, 300, 510, 840].map(duration => ({ duration, power: model(duration) }));
+    const fit = context.fitMortonModel(points, peakPower);
+    assert.match(fit.warnings.join(' '), /15.*60.*CP.*uncertain/);
+    assert.equal(context.fitMortonModel([{ duration: 120, power: 400 }, { duration: 120, power: 390 }], peakPower), null);
+    assert.equal(context.fitMortonModel([{ duration: 120, power: -20 }, { duration: 900, power: 300 }], peakPower), null);
+    assert.equal(context.fitMortonModel([{ duration: 120, power: 300 }, { duration: 900, power: 400 }], peakPower), null);
+});
+
+test('adaptive fit stays stable when maximal efforts move across band boundaries', () => {
+    const context = dashboardContext();
+    const { cp, wPrime, peakPower, model } = irregularEffortCurve();
+    const fits = [[299, 899, 1700], [301, 901, 1700]].map(efforts => {
+        const durations = [...new Set([...Array.from({ length: 117 }, (_, index) => 120 + index * 30), ...efforts])];
+        return context.fitMortonModel(durations.map(duration => ({
+            duration,
+            power: Math.max(...efforts.map(effort => model(effort) * Math.min(1, effort / duration))),
+        })), peakPower);
+    });
+    for (const fit of fits) {
+        assert.ok(Math.abs(fit.cp / cp - 1) < 0.05, `CP ${fit.cp}`);
+        assert.ok(Math.abs(fit.wPrime / wPrime - 1) < 0.15, `W' ${fit.wPrime}`);
+    }
+    assert.ok(Math.abs(fits[0].cp / fits[1].cp - 1) < 0.03);
+    assert.ok(Math.abs(fits[0].wPrime / fits[1].wPrime - 1) < 0.05);
+});
+
+test('visible model measures sensitivity by removing whole supporting activities and uses backup efforts', () => {
+    const context = dashboardContext();
+    vm.runInContext(`
+        durationsSec = [1, 120, 210, 300, 510, 900, 1560, 3600];
+        const curve = durationsSec.map(duration => duration === 1 ? 1200 : 300 + 20000 / (duration + 20000 / 900));
+        activities = [
+            { activity_id: 'best', peak_watts: curve },
+            { activity_id: 'backup', peak_watts: curve.map(value => value * 0.99) },
+        ];
+    `, context);
+    const backed = context.visibleMortonAnalysis();
+    assert.ok(backed.fit.sensitivity.cp < 0.02);
+    assert.ok(backed.fit.sensitivity.wPrime < 0.02);
+    assert.equal(backed.fit.sensitivity.unavailable, false);
+    vm.runInContext('activities[1].peak_watts = activities[1].peak_watts.map(value => value * 0.6);', context);
+    const unstable = context.visibleMortonAnalysis();
+    assert.match(unstable.fit.warnings.join(' '), /Sensitive to removing/);
+    vm.runInContext('dividers = new Set([1]); hiddenPartitions.add(partitionKey(1));', context);
+    assert.equal(context.visibleMortonAnalysis().fit.sensitivity.unavailable, true);
+    vm.runInContext('activities[0].peak_watts[2] = -20;', context);
+    const invalid = context.visibleMortonAnalysis();
+    assert.equal(invalid.fit, null);
+    assert.match(invalid.error, /positive.*below.*1-second/);
+    assert.equal(vm.runInContext('activities[0].peak_watts[2]', context), -20);
+});
+
+test('chart exposes observed support markers, coverage, loading status, and explicit fit errors', () => {
+    const status = { classList: { toggle() {} } };
+    const context = dashboardContext({
+        document: { getElementById: id => id === 'mortonModelStatus' ? status : null },
+    });
+    vm.runInContext(`
+        durationsSec = [1, 120, 210, 300, 510, 840];
+        activities = [{ activity_id: 'ride', status: 'loading',
+            peak_watts: durationsSec.map(duration => duration === 1 ? 1200 : 300 + 20000 / (duration + 20000 / 900)) }];
+        showMortonModel = true;
+    `, context);
+    const datasets = context.buildChartDatasets();
+    const model = datasets.find(dataset => dataset.mortonFit);
+    const markers = datasets.find(dataset => dataset.label === 'Morton supporting efforts');
+    assert.equal(markers.data.length, datasets[0].data.length);
+    assert.equal(markers.data.filter(point => point.y !== null).length, 2);
+    for (const point of model.mortonFit.supports) {
+        assert.equal(markers.data.find(marker => marker.x === point.duration).y, point.power);
+    }
+    assert.equal(status.hidden, false);
+    assert.match(status.textContent, /Supporting durations:.*3:30.*8:30/);
+    assert.match(status.textContent, /No 15-60 min data: CP is uncertain/);
+    assert.match(status.textContent, /Provisional while activities load/);
+    vm.runInContext('activities[0].status = "loaded";', context);
+    context.buildChartDatasets();
+    assert.doesNotMatch(status.textContent, /while activities load/);
+    assert.match(status.textContent, /stability is unknown/);
+    vm.runInContext('activities[0].peak_watts[1] = -20;', context);
+    const invalid = context.buildChartDatasets();
+    assert.equal(invalid.length, 1);
+    assert.equal(invalid[0].data[1].y, -20);
+    assert.match(status.textContent, /Morton model unavailable:.*positive.*below/);
+    vm.runInContext('showMortonModel = false;', context);
+    context.buildChartDatasets();
+    assert.equal(status.hidden, true);
+    assert.equal(status.textContent, '');
 });
 
 function inspectContext() {

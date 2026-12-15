@@ -821,6 +821,17 @@ body {
     white-space: nowrap;
 }
 
+.morton-status {
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.morton-status.error {
+    color: #ff7f95;
+}
+
 @media (max-width: 640px) {
     .partition-metric-row {
         grid-template-columns: minmax(0, 1fr);

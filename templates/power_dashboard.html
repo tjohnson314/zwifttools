@@ -40,7 +40,7 @@
                             <button type="button" class="active" data-power-unit="W" aria-pressed="true">W</button>
                             <button type="button" data-power-unit="W/kg" aria-pressed="false">W/kg</button>
                         </div>
-                        <div class="critical-power-toggle" title="Morton's three-parameter model estimates fresh maximal power by duration using critical power, work capacity above critical power (W'), and peak power. Peak power is fixed to your best visible 1-second power; CP and W' are fitted to 5/10/20-minute PRs. Predictions outside those durations are extrapolations, not fatigue estimates.">
+                        <div class="critical-power-toggle" title="Morton's three-parameter model estimates fresh maximal power by duration using critical power, work capacity above critical power (W'), and peak power. Peak power is fixed to your best visible 1-second power. CP and W' use a 99th-percentile upper-envelope fit, balanced across 2-5, 5-15, and 15-60 minutes. Dots mark the strongest supporting duration in each available band. Predictions outside the recorded range are extrapolations, not fatigue estimates.">
                             <input id="criticalPowerToggle" type="checkbox" aria-label="Show Morton model overlay">
                             <label for="criticalPowerToggle">Morton model</label>
                         </div>
@@ -51,6 +51,7 @@
                     </div>
                 </div>
                 <div id="partitionLegend" class="partition-legend"></div>
+                <div id="mortonModelStatus" class="morton-status" role="status" aria-live="polite" hidden></div>
                 <div class="chart-wrap line-wrap">
                     <canvas id="powerCurveChart"></canvas>
                 </div>
@@ -133,7 +134,7 @@
                 <tbody id="matchingSegmentsBody"></tbody>
             </table>
         </div>
-        <p class="subtitle">Up to five segments with 90-110% expected completion, sorted by increasing percentage. Completion = duration / finish time; values above 100% mean you could finish sooner. Constant power, no draft. Power and CP are rounded to whole watts. Rolling start at flat-tarmac equilibrium speed for Morton CP fitted from visible 1-second and 5/10/20-minute powers, even with the overlay off.</p>
+        <p class="subtitle">Up to five segments with 90-110% expected completion, sorted by increasing percentage. Completion = duration / finish time; values above 100% mean you could finish sooner. Constant power, no draft. Power and CP are rounded to whole watts. Rolling start at flat-tarmac equilibrium speed for the adaptive Morton CP fitted from visible 2-60-minute powers and a fixed visible 1-second peak, even with the overlay off. Missing duration bands and sensitivity to supporting activities are reported with the estimate.</p>
     </dialog>
     <script src="/static/js/power_dashboard.js"></script>
 </body>

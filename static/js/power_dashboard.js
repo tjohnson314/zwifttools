@@ -14,7 +14,12 @@
 'use strict';
 
 const POWER_CURVE_X_TICKS = [1, 2, 5, 10, 30, 60, 120, 300, 600, 1200, 3600, 7200];
-const MORTON_PR_DURATIONS = [300, 600, 1200];
+const MORTON_BANDS = [
+    { min: 120, max: 300, label: '2-5 min' },
+    { min: 300, max: 900, label: '5-15 min' },
+    { min: 900, max: 3600, label: '15-60 min' },
+];
+const MORTON_FIT_QUANTILE = 0.99;
 const POWER_CURVE_CACHE_PREFIX = 'powerDashboardCurveV2:';
 let dashboardRiderId = '';
 
@@ -277,89 +282,269 @@ function buildChartDatasets() {
         };
     });
 
-    const mortonDataset = buildMortonDataset();
+    const analysis = showMortonModel ? visibleMortonAnalysis() : null;
+    renderMortonStatus(analysis);
+    const mortonDataset = buildMortonDataset(analysis);
     if (mortonDataset) {
         datasets.push(mortonDataset);
+        const supports = new Map(analysis.fit.supports.map(point => [point.duration, point.power]));
+        datasets.push({
+            label: 'Morton supporting efforts',
+            data: durationsSec.map(duration => ({ x: duration, y: supports.get(duration) ?? null })),
+            showLine: false,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            borderColor: mortonDataset.borderColor,
+            backgroundColor: mortonDataset.borderColor,
+        });
     }
     return datasets;
 }
 
+function mortonBandIndex(duration) {
+    return MORTON_BANDS.findIndex(({ min, max }, index) =>
+        duration >= min && (duration < max || (index === MORTON_BANDS.length - 1 && duration === max)));
+}
+
+function mortonInputError(points, peakPower) {
+    if (!Number.isFinite(peakPower) || peakPower <= 0) {
+        return 'A positive visible 1-second peak is required.';
+    }
+    if (points.length < 2) {
+        return 'At least two distinct visible durations between 2 and 60 minutes are required.';
+    }
+    if (points.some(({ duration, power }) => !Number.isFinite(duration) || mortonBandIndex(duration) < 0 ||
+        !Number.isFinite(power) || power <= 0 || power >= peakPower)) {
+        return 'Fitting powers must be positive and below the visible 1-second peak. Raw data is unchanged.';
+    }
+    if (new Set(points.map(point => point.duration)).size !== points.length) {
+        return 'Fitting durations must be distinct.';
+    }
+    return '';
+}
+
 function fitMortonModel(points, peakPower) {
-    if (!Number.isFinite(peakPower) || peakPower <= 0 || points.length < 2 ||
-        points.some(({ duration, power }) => !Number.isFinite(duration) || duration <= 0 ||
-            !Number.isFinite(power) || power >= peakPower)) {
+    if (mortonInputError(points, peakPower)) {
         return null;
     }
 
+    const groups = MORTON_BANDS.map((band, bandIndex) => points
+        .filter(point => mortonBandIndex(point.duration) === bandIndex)
+        .sort((first, second) => first.duration - second.duration));
+    const weighted = groups.flatMap((group, bandIndex) => {
+        const { min, max } = MORTON_BANDS[bandIndex];
+        return group.map((point, index) => {
+            const left = index === 0 ? Math.log(min)
+                : (Math.log(group[index - 1].duration) + Math.log(point.duration)) / 2;
+            const right = index === group.length - 1 ? Math.log(max)
+                : (Math.log(group[index + 1].duration) + Math.log(point.duration)) / 2;
+            return { ...point, weight: (right - left) / Math.log(max / min) };
+        });
+    });
+
     function fitAtTimeConstant(timeConstant) {
-        let numerator = 0;
-        let denominator = 0;
-        for (const { duration, power } of points) {
+        // For fixed tau the relative pinball loss is minimized by a weighted CP quantile.
+        const candidates = weighted.map(({ duration, power, weight }) => {
             const fraction = duration / (duration + timeConstant);
-            numerator += fraction * (power - peakPower * (1 - fraction));
-            denominator += fraction * fraction;
-        }
-        const cp = numerator / denominator;
-        const error = points.reduce((sum, { duration, power }) => {
+            return {
+                cp: power + (power - peakPower) * timeConstant / duration,
+                weight: weight * fraction / power,
+            };
+        }).sort((first, second) => first.cp - second.cp);
+        const target = MORTON_FIT_QUANTILE * candidates.reduce((sum, point) => sum + point.weight, 0);
+        let cumulative = 0;
+        const cp = candidates.find(point => {
+            cumulative += point.weight;
+            return cumulative >= target;
+        }).cp;
+        const error = weighted.reduce((sum, { duration, power, weight }) => {
             const prediction = cp + (peakPower - cp) * timeConstant / (duration + timeConstant);
-            return sum + (power - prediction) ** 2;
+            const residual = (power - prediction) / power;
+            return sum + weight * Math.abs(residual) *
+                (residual >= 0 ? MORTON_FIT_QUANTILE : 1 - MORTON_FIT_QUANTILE);
         }, 0);
         return { cp, timeConstant, error };
     }
 
-    let upper = 1;
-    let previous = fitAtTimeConstant(0);
-    let candidate = fitAtTimeConstant(upper);
-    for (let iteration = 0; candidate.error < previous.error; iteration += 1) {
-        if (iteration >= 60) {
-            return null;
-        }
-        previous = candidate;
-        upper *= 2;
-        candidate = fitAtTimeConstant(upper);
+    // Beyond this data-derived bound every candidate CP is nonpositive.
+    const upperTimeConstant = Math.max(...points.map(({ duration, power }) =>
+        duration * power / (peakPower - power)));
+    if (!Number.isFinite(upperTimeConstant)) {
+        return null;
     }
-
+    const upperLog = Math.log1p(upperTimeConstant);
+    const samples = Array.from({ length: 81 }, (_, index) => {
+        const position = upperLog * index / 80;
+        return { position, ...fitAtTimeConstant(Math.expm1(position)) };
+    });
+    let fit = samples.reduce((best, candidate) => candidate.error < best.error ? candidate : best);
     const ratio = (Math.sqrt(5) - 1) / 2;
-    let lower = 0;
-    let left = fitAtTimeConstant(upper - ratio * (upper - lower));
-    let right = fitAtTimeConstant(lower + ratio * (upper - lower));
-    for (let iteration = 0; iteration < 80; iteration += 1) {
-        if (left.error < right.error) {
-            upper = right.timeConstant;
-            right = left;
-            left = fitAtTimeConstant(upper - ratio * (upper - lower));
-        } else {
-            lower = left.timeConstant;
-            left = right;
-            right = fitAtTimeConstant(lower + ratio * (upper - lower));
+    // Quantile switches can create multiple minima; refine each sampled basin.
+    for (let index = 1; index < samples.length - 1; index++) {
+        if (samples[index].error > samples[index - 1].error || samples[index].error > samples[index + 1].error) {
+            continue;
+        }
+        let lower = samples[index - 1].position;
+        let upper = samples[index + 1].position;
+        let left = fitAtTimeConstant(Math.expm1(upper - ratio * (upper - lower)));
+        let right = fitAtTimeConstant(Math.expm1(lower + ratio * (upper - lower)));
+        for (let iteration = 0; iteration < 60; iteration++) {
+            if (left.error < right.error) {
+                upper = Math.log1p(right.timeConstant);
+                right = left;
+                left = fitAtTimeConstant(Math.expm1(upper - ratio * (upper - lower)));
+            } else {
+                lower = Math.log1p(left.timeConstant);
+                left = right;
+                right = fitAtTimeConstant(Math.expm1(lower + ratio * (upper - lower)));
+            }
+        }
+        for (const candidate of [left, right]) {
+            if (candidate.error < fit.error) {
+                fit = candidate;
+            }
         }
     }
-    const fit = [fitAtTimeConstant(0), left, right].sort((first, second) => first.error - second.error)[0];
     const wPrime = (peakPower - fit.cp) * fit.timeConstant;
-    return Number.isFinite(fit.cp) && Number.isFinite(wPrime)
-        ? { cp: fit.cp, wPrime, timeConstant: fit.timeConstant, peakPower }
-        : null;
+    if (!Number.isFinite(fit.cp) || fit.cp <= 0 || !Number.isFinite(wPrime) || wPrime <= 0) {
+        return null;
+    }
+    const predict = duration => fit.cp + wPrime / (duration + fit.timeConstant);
+    const supports = groups.flatMap((group, bandIndex) => {
+        if (!group.length) {
+            return [];
+        }
+        const strengths = group.map(point => (point.power - predict(point.duration)) / point.power);
+        const bestStrength = Math.max(...strengths);
+        const center = Math.sqrt(MORTON_BANDS[bandIndex].min * MORTON_BANDS[bandIndex].max);
+        const bestIndex = group.reduce((best, point, index) =>
+            strengths[index] >= bestStrength - 1e-8 &&
+                (strengths[best] < bestStrength - 1e-8 ||
+                    Math.abs(Math.log(point.duration / center)) < Math.abs(Math.log(group[best].duration / center)))
+                ? index : best, 0);
+        let start = bestIndex;
+        let end = bestIndex;
+        while (start > 0 && strengths[start - 1] >= bestStrength - 0.005) start--;
+        while (end < group.length - 1 && strengths[end + 1] >= bestStrength - 0.005) end++;
+        return [{
+            ...group[bestIndex],
+            band: bandIndex,
+            startDuration: group[start].duration,
+            endDuration: group[end].duration,
+        }];
+    });
+    const warnings = [];
+    groups.forEach((group, index) => {
+        if (!group.length) {
+            warnings.push(index === 2 ? 'No 15-60 min data: CP is uncertain.'
+                : `No ${MORTON_BANDS[index].label} data: short-duration capacity is uncertain.`);
+        }
+    });
+    return { cp: fit.cp, wPrime, timeConstant: fit.timeConstant, peakPower, supports, warnings };
+}
+
+function visibleMortonAnalysis(rawWatts = false) {
+    const visible = partitionBounds().flatMap(([start, end]) =>
+        isPartitionHidden(start) ? [] : activities.slice(start, end));
+    const curveFor = source => {
+        const bestAt = intervalIndex => source.reduce((best, activity) => {
+            const raw = activity.peak_watts?.[intervalIndex];
+            const power = rawWatts ? raw : powerValue(raw, activity);
+            return Number.isFinite(power) && (best.power === null || power > best.power)
+                ? { power, activityId: activity.activity_id } : best;
+        }, { power: null, activityId: null });
+        const peak = bestAt(durationsSec.indexOf(1));
+        return {
+            peakPower: peak.power,
+            peakActivityId: peak.activityId,
+            points: durationsSec.flatMap((duration, index) => {
+                if (mortonBandIndex(duration) < 0) return [];
+                const point = bestAt(index);
+                return point.power === null ? [] : [{ duration, ...point }];
+            }),
+        };
+    };
+    const { points, peakPower, peakActivityId } = curveFor(visible);
+    const error = mortonInputError(points, peakPower);
+    if (error) {
+        return { fit: null, error };
+    }
+    const fit = fitMortonModel(points, peakPower);
+    if (!fit) {
+        return { fit: null, error: 'The visible curve does not support a finite positive Morton CP and work capacity. Raw data is unchanged.' };
+    }
+    if (visible.some(activity => activity.status === 'pending' || activity.status === 'loading')) {
+        fit.warnings.push('Provisional while activities load; sensitivity is not yet available.');
+        return { fit, error: '' };
+    }
+    const sensitivity = { cp: 0, wPrime: 0, unavailable: false };
+    for (const activityId of new Set([peakActivityId, ...fit.supports.map(point => point.activityId)])) {
+        const alternative = curveFor(visible.filter(activity => activity.activity_id !== activityId));
+        const refit = fitMortonModel(alternative.points, alternative.peakPower);
+        if (!refit || refit.supports.length < fit.supports.length) {
+            sensitivity.unavailable = true;
+        } else {
+            sensitivity.cp = Math.max(sensitivity.cp, Math.abs(refit.cp / fit.cp - 1));
+            sensitivity.wPrime = Math.max(sensitivity.wPrime, Math.abs(refit.wPrime / fit.wPrime - 1));
+        }
+    }
+    fit.sensitivity = sensitivity;
+    if (sensitivity.unavailable) {
+        fit.warnings.push('Removing a supporting activity leaves insufficient or incompatible data; stability is unknown.');
+    }
+    if (sensitivity.cp > 0.1 || sensitivity.wPrime > 0.2) {
+        fit.warnings.push('Sensitive to removing a supporting activity; treat this estimate as provisional.');
+    }
+    return { fit, error: '' };
 }
 
 function visibleMortonFit(rawWatts = false) {
-    const bestPowerAt = duration => bestVisiblePowerAt(durationsSec.indexOf(duration), rawWatts);
-    return fitMortonModel(
-        MORTON_PR_DURATIONS.map(duration => ({ duration, power: bestPowerAt(duration) })),
-        bestPowerAt(1),
-    );
+    return visibleMortonAnalysis(rawWatts).fit;
 }
 
-function buildMortonDataset() {
+function renderMortonStatus(analysis) {
+    const status = document.getElementById('mortonModelStatus');
+    if (!status) {
+        return;
+    }
+    status.hidden = !analysis;
+    status.classList.toggle('error', Boolean(analysis?.error));
+    if (!analysis) {
+        status.textContent = '';
+        return;
+    }
+    if (analysis.error) {
+        status.textContent = `Morton model unavailable: ${analysis.error}`;
+        return;
+    }
+    status.textContent = describeMortonFit(analysis.fit);
+}
+
+function describeMortonFit(fit) {
+    const supports = fit.supports.map(point => {
+        const region = point.startDuration === point.endDuration ? ''
+            : ` (${formatDuration(point.startDuration)}-${formatDuration(point.endDuration)})`;
+        return `${formatDuration(point.duration)}${region}`;
+    }).join(', ');
+    const sensitivity = fit.sensitivity;
+    const stability = sensitivity && !sensitivity.unavailable
+        ? ` Removing each supporting activity changes CP by up to ${(sensitivity.cp * 100).toFixed(1)}% and W' by up to ${(sensitivity.wPrime * 100).toFixed(1)}%.`
+        : '';
+    const percentile = Math.round(MORTON_FIT_QUANTILE * 100);
+    return `Supporting durations: ${supports}. A ${percentile}th-percentile fit, balanced across duration bands; untested durations may lie below the model.${stability} ${fit.warnings.join(' ')} Recorded coverage does not prove a maximal effort.`;
+}
+
+function buildMortonDataset(analysis = null) {
     if (!showMortonModel || activities.length === 0) {
         return null;
     }
-    const fit = visibleMortonFit();
+    const fit = (analysis || visibleMortonAnalysis()).fit;
     if (!fit) {
         return null;
     }
 
     return {
-        label: 'Morton model (1s peak; 5/10/20 min fit)',
+        label: 'Morton model (adaptive upper envelope)',
         mortonFit: fit,
         data: durationsSec.map((duration) => ({
             x: duration,
@@ -534,7 +719,7 @@ function bestVisiblePowerAt(intervalIndex, rawWatts = false) {
     return best;
 }
 
-function pinnedSegmentPoint() {
+function pinnedSegmentPoint(analysis = null) {
     if (pinnedIndex === null) {
         throw new Error('Pin a chart interval first.');
     }
@@ -542,9 +727,9 @@ function pinnedSegmentPoint() {
     if (watts === null) {
         throw new Error('No visible activity power is available for this interval.');
     }
-    const fit = visibleMortonFit(true);
-    if (!fit || !Number.isFinite(fit.cp) || fit.cp <= 0) {
-        throw new Error('A positive Morton critical-power fit requires visible 1-second and 5/10/20-minute power data for the rolling start.');
+    const { fit, error } = analysis || visibleMortonAnalysis(true);
+    if (!fit) {
+        throw new Error(`A positive Morton critical-power fit requires a visible 1-second peak and compatible 2-60-minute data for the rolling start. ${error}`);
     }
     return { power_w: Math.round(watts), duration_sec: durationsSec[pinnedIndex], critical_power_w: Math.round(fit.cp) };
 }
@@ -562,7 +747,8 @@ async function findMatchingSegments() {
     dialog.showModal();
     button.disabled = true;
     try {
-        const point = pinnedSegmentPoint();
+        const analysis = visibleMortonAnalysis(true);
+        const point = pinnedSegmentPoint(analysis);
         summary.textContent = `${point.power_w.toLocaleString()} W for ${formatDuration(point.duration_sec)}`;
         const response = await fetch(window.ZwiftRider.url('/api/power_dashboard/matching_segments'), {
             method: 'POST',
@@ -578,6 +764,7 @@ async function findMatchingSegments() {
         }
         summary.textContent += ` · ${data.height_cm} cm · ${data.weight_kg} kg · ${data.bike}`;
         summary.textContent += ` · Rolling start: ${(data.initial_speed_mps * 3.6).toFixed(1)} km/h at Morton CP ${data.critical_power_w} W`;
+        summary.textContent += ` · ${describeMortonFit(analysis.fit)}`;
         for (const match of data.matches) {
             const row = document.createElement('tr');
             for (const [index, text] of [match.world_name, match.segment_name, `${match.completion_percent.toFixed(1)}%`].entries()) {

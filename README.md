@@ -102,10 +102,31 @@ and the TT Pacing Planner with that directional segment selected. The Segment PR
 and TT planner links retain the active rider.
 These are constant-power solo estimates, not optimized pacing or draft estimates.
 Every segment starts at the flat-tarmac equilibrium speed for the dashboard's
-Morton critical power, fitted in raw watts from visible 1-second and 5/10/20-minute
-powers even when the overlay is off, with fitted CP rounded to whole watts for
+Morton critical power, fitted in raw watts from visible 2–60-minute powers with
+the visible 1-second peak fixed, even when the overlay is off. Fitted CP is rounded to whole watts for
 the entry-speed calculation. The popup shows CP and entry speed; missing
 or invalid CP fits are reported rather than replaced with a standing start.
+The Morton overlay uses a duration-balanced upper-envelope fit rather than fixed
+5/10/20-minute targets. It minimizes relative 99th-percentile (pinball) loss:
+underprediction costs 99 times as much as equivalent overprediction. The small,
+nonzero overprediction penalty allows untested longer durations to sit below
+the model while still discouraging an excessively high fit. No per-rider duration
+cutoff is imposed and longer-duration observations remain in the fit. Each
+available band (2–<5, 5–<15, and 15–60 minutes) has equal total weight; within
+each band, logarithmic duration spacing prevents dense samples dominating.
+Dots mark the strongest observed duration relative to the model in each band.
+Adjacent points within 0.5 percentage points of that band's strongest relative
+residual form the supporting region shown beside the chart; these points explain
+the fit but are not used for a second refit. The overlay respects the selected
+W or W/kg units; segment matching always uses raw watts.
+Missing bands are flagged as limited coverage, particularly for long-duration CP.
+Sensitivity is measured by removing each activity supplying a supporting duration
+or the 1-second peak, rebuilding the best-power curve from remaining activities,
+and refitting. Changes above 10% in CP or 20% in W′ are flagged as provisional;
+if a refit loses coverage or cannot be fitted, stability is reported as unknown.
+Sensitivity waits until visible activities finish loading. These are diagnostics,
+not confidence intervals or proof that recorded efforts were maximal. Raw curves
+are never clipped or altered; incompatible model inputs are reported explicitly.
 My Activities caches computed normalized power and average heart rate, along
 with race-link information, in browser local storage per rider and activity.
 Entries are refreshed when the activity's listed date, distance, or duration
