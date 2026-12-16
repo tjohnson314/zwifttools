@@ -4,7 +4,7 @@ export function validCourseId(courseId) {
     return Number.isFinite(courseId) || (typeof courseId === 'string' && courseId.length > 0);
 }
 
-function crossing(previous, current, boundary, reverse) {
+export function crossing(previous, current, boundary, reverse) {
     const from = (previous.roadTime - 5000) / 1e6;
     const to = (current.roadTime - 5000) / 1e6;
     if (reverse ? !(from > boundary && to <= boundary) : !(from < boundary && to >= boundary)) {

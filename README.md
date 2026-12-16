@@ -454,6 +454,23 @@ recorder does not automatically save its data; stop recording and download first
 The incomplete legacy `sauce_mod_gap_ahead` copy has been removed; use
 `sauce_mod_gap_forecasting` instead.
 
+To copy all installable mods to `C:\Users\timjo\OneDrive\Documents\SauceMods`,
+run this from the repository root in PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\copy_sauce_mods.ps1 -WhatIf
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\copy_sauce_mods.ps1
+```
+
+`-ExecutionPolicy Bypass` applies only to this PowerShell process; it does not
+change your system's execution policy.
+The default destination is `OneDrive\Documents\SauceMods` under your user
+profile; override it with `-Destination 'C:\another\SauceMods'` if needed.
+The script creates the destination, copies folders containing `manifest.json`
+and all their contents, and overwrites matching files without deleting other
+destination files. Legacy folders and telemetry exports without a manifest are
+skipped. `-WhatIf` only previews the copy.
+
 | Mod | Directory | Description |
 |-----|-----------|-------------|
 | **TTT Gaps** | `sauce_mod/` | Live inter-rider gap table for TTT pacing — shows gap distance (color-coded), power, and speed for nearby riders. Configurable target gap and team roster filter. |
@@ -466,6 +483,7 @@ The incomplete legacy `sauce_mod_gap_ahead` copy has been removed; use
 | **Draft Walkthrough** | `sauce_mod_draft_walkthrough/` | Native-position plot and rider-by-rider reconstruction of your draft geometry, distance/angular factors, strongest-first weights, scaling, active van, and caps. Tracks an estimated draft leader and close-draft 1.1 branch. Freeze/resume a snapshot; inspect raw inputs, exclusions, and separate aero scenarios. |
 | **Equipment Peek** | `sauce_mod_equipment/` | Shows your frame, front wheel, rear wheel, and equipment signatures through the stock Sauce 2.4 equipment API. |
 | **Race Schedule** | `sauce_mod_race_schedule/` | Scrolling race-distance schedule of segment starts/finishes and powerup arches, using your current event's metadata. Includes lap repeats, random award distributions, and uncertainty warnings. |
+| **Segment Times / DIRT Stages 5 & 6** | `sauce_mod_segment_times/` | Estimated nearby segment times, plus a dedicated DIRT Season 14 double-header window with scored-segment countdowns and fastest-first Name / Team / Time tables matched to the DIRT roster by Zwift ID. |
 
 These equipment features require Sauce **2.4.0-alpha.6 or newer**; no custom
 Sauce branch is needed. Power Breakdown and Equipment Peek explicitly refresh

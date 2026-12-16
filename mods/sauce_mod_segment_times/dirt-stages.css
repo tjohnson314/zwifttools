@@ -1,0 +1,96 @@
+body {
+    margin: 0;
+    color: white;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+#content {
+    font-size: 16px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(100% - 2em);
+    padding: 0.5em 0.7em;
+    background: rgba(0, 0, 0, 0.8);
+    gap: 0.4em;
+}
+
+#upcoming {
+    border-left: 3px solid #faaf42;
+    padding-left: 0.6em;
+}
+
+#next-segment {
+    color: #ffce86;
+    font-size: 0.8em;
+}
+
+#countdown {
+    font-size: 1.3em;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8em;
+}
+
+select, button {
+    color: white;
+    background: #292929;
+    border: 1px solid #666;
+    border-radius: 3px;
+    padding: 0.3em;
+}
+
+select {
+    width: 100%;
+}
+
+.table-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8em;
+    table-layout: fixed;
+}
+
+th, td {
+    padding: 0.4em 0.3em;
+    text-align: left;
+    border-bottom: 1px solid #ffffff22;
+    overflow-wrap: anywhere;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    background: #252525;
+}
+
+th:last-child, td:last-child {
+    width: 7em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.self {
+    color: #ffce86;
+}
+
+#status, .notice, .empty {
+    font-size: 0.7em;
+    color: #ccc;
+}
+
+#status.error {
+    color: #ff8585;
+}
