@@ -98,7 +98,7 @@ export function main() {
         renderProgress();
         if (!id) return;
         try {
-            const subgroup = await Common.rpc.getEventSubgroup(id);
+            const subgroup = await Common.rpc.getEventSubgroup(Number(id));
             if (!subgroup) throw new Error('Event subgroup metadata unavailable.');
             let routeId = subgroup.routeId;
             if (routeId == null && subgroup.eventId) {

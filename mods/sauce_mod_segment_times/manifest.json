@@ -3,7 +3,7 @@
     "id": "sauce_mod_segment_times",
     "name": "Segment Times",
     "description": "Estimated segment times and DIRT Season 14 stages 5 and 6 rankings.",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "author": "ZwiftTools",
     "windows": [{
         "id": "segment-times",

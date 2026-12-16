@@ -260,11 +260,14 @@ test('overlay renders exactly Name / Team / Time in sorted order and switches se
             season: 14, fetchedAt: '2026-11-25', teamsByZwiftId: {'1': ['Team <One>'], '3': ['Team A', 'Team B']},
         }),
     });
-    let routeId = STAGES[0].routeId;
+    const subgroups = new Map([
+        [100, {routeId: STAGES[0].routeId}],
+        [200, {routeId: STAGES[1].routeId}],
+    ]);
     globalThis.__dirtTest = {
         enableSentry() {}, initInteractionListeners() {},
         subscribe: (event, callback) => { subscriptions[event] = callback; },
-        rpc: {getEventSubgroup: async () => ({routeId})},
+        rpc: {getEventSubgroup: async id => subgroups.get(id)},
     };
     const tick = () => new Promise(resolve => setImmediate(resolve));
     try {
@@ -273,8 +276,12 @@ test('overlay renders exactly Name / Team / Time in sorted order and switches se
         const row = STAGES[0].crossings[0];
         const self = sample(row, 1, 100000, -0.1);
         self.athlete.sanitizedFullname = '<Rider>';
+        self.state.eventDistance = 0;
+        self.state.time = 0;
         subscriptions['athlete/self'](self);
         await tick();
+        assert.match(elements.status.textContent, /Stage 5: Twilight Crit/);
+        assert.match(elements['next-segment'].textContent, /FTS.*Castle Park.*Lead-in/);
         const finishSelf = sample(row, 1, 112000, 1.1);
         finishSelf.athlete.sanitizedFullname = '<Rider>';
         subscriptions['athlete/self'](finishSelf);
@@ -297,7 +304,6 @@ test('overlay renders exactly Name / Team / Time in sorted order and switches se
         assert.match(elements.timing.textContent, /FAL.*each rider/);
         assert.match(elements['roster-status'].textContent, /2026-11-25/);
 
-        routeId = STAGES[1].routeId;
         const nextSelf = sample(STAGES[1].crossings[0], 1, 500000, -0.1);
         nextSelf.state.eventSubgroupId = 200;
         subscriptions['athlete/self'](nextSelf);

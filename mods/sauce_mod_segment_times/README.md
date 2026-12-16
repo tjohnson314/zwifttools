@@ -27,6 +27,8 @@ The same mod also provides a **DIRT Stages 5 & 6** window; the original
 restart Sauce, and add the DIRT window.
 
 The current event's route automatically selects Twilight Crit or Island Hopper.
+Stage detection works while waiting in the pen; the race does not need to have
+started. If Sauce cannot supply the event metadata, use **Refresh** to retry.
 The top countdown follows your own race distance, independent of the table
 selection. FTS counts down to the sprint start, then its finish while inside the
 sprint; FAL counts down to the scoring line. The dropdown contains:
