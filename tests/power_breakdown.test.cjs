@@ -418,14 +418,34 @@ test('Anvil never invents added mass and only marks mass categories at -1.5% or 
     }
 });
 
+test('Sauce null powerup sentinel means no active powerup and clears previous effects', async () => {
+    const normal = (await powerupSample('POWERUP_NONE')).values();
+    const h = await harness();
+    const data = ride({power: 200, draft: 70, speed: 36, grade: 0, activePowerUp: null});
+    h.update(data);
+    const base = h.values();
+    assert.deepEqual(h.highlighted(), []);
+    assert.equal(h.fields.querySelector('.powerup-status').textContent, '');
+    assert.equal(h.fields.querySelector('.powerup-benefit').textContent, '');
+    h.update({...data, state: {...data.state, worldTime: 2000, activePowerUp: 'AERO'}});
+    assert.ok(Math.abs(h.values().aero - base.aero * 0.75) < 1e-9);
+    assert.deepEqual(h.highlighted(), ['aero']);
+    h.update({...data, state: {...data.state, worldTime: 3000}});
+    assert.deepEqual(h.values(), base);
+    assert.deepEqual(h.highlighted(), []);
+    assert.equal(h.fields.querySelector('.powerup-status').textContent, '');
+    assert.equal(h.fields.querySelector('.powerup-benefit').textContent, '');
+    assert.deepEqual((await powerupSample(null)).values(), normal);
+});
+
 test('non-physics powerups preserve watts; unknown effects and missing telemetry are explicit', async () => {
     const base = (await powerupSample('POWERUP_NONE')).values();
     for (const activePowerUp of ['UNDRAFTABLE', 'NINJA', 'BONUS_XP', 'BONUS_XP_LIGHT',
-        2, 3, 4, 6, 'BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined, null]) {
+        2, 3, 4, 6, 'BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined]) {
         const h = await powerupSample(activePowerUp);
         assert.deepEqual(h.values(), base);
         assert.deepEqual(h.highlighted(), []);
-        if (['BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined, null]
+        if (['BOOST', 10, 'COFFEE_STOP', 9, 'FUTURE_POWERUP', 11, undefined]
             .includes(activePowerUp)) {
             assert.match(h.fields.querySelector('.powerup-status').textContent, /not modeled/);
             assert.match(h.fields.querySelector('.powerup-benefit').textContent, /unknown/);

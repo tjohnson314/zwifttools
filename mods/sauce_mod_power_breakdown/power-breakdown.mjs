@@ -172,7 +172,7 @@ function isSupertucking(data, setup, context) {
 
 function getPowerup(state) {
     const value = state.activePowerUp;
-    const type = value === 15 ? 'POWERUP_NONE' :
+    const type = value === null || value === 15 ? 'POWERUP_NONE' :
         typeof value === 'number' ? POWERUP_TYPES[value] : value;
     let categories = [];
     let status = '';

@@ -514,6 +514,8 @@ replacement. Display smoothing resets on entry/exit so the draft row does not
 retain a previous riding mode's watts.
 
 Power Breakdown reads Sauce's `state.activePowerUp` (not the held powerup).
+Sauce's explicit `null`, numeric `15`, and `POWERUP_NONE` all mean no active
+powerup and show no powerup warning or savings comparison.
 Following [Zwift's powerup guide](https://support.zwift.com/powerups-in-zwift-r12N3I_EB)
 and [Zwift Insider](https://zwiftinsider.com/powerups/), Feather reduces rider
 mass by 10%, leaving bike mass unchanged. The reduced rider mass also feeds the

@@ -2,7 +2,7 @@
     "manifest_version": 1,
     "name": "Power Breakdown",
     "description": "Live breakdown of where your watts go: aero, rolling, gravity, kinetic, draft and residual",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "author": "zwifttools",
     "windows": [{
         "id": "power-breakdown",
