@@ -31,6 +31,7 @@ race_data/
 
 # Logs
 *.log
+ZwiftLogs/*.txt
 
 # Deployment artifacts
 *.zip
