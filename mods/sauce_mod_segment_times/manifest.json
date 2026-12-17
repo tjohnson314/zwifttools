@@ -3,7 +3,7 @@
     "id": "sauce_mod_segment_times",
     "name": "Segment Times",
     "description": "Estimated segment times and configurable per-event FTS/FAL rankings.",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "author": "ZwiftTools",
     "windows": [{
         "id": "segment-times",

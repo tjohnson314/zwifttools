@@ -23,8 +23,8 @@ enable the mod and add the desired window.
 Choices are saved in Sauce settings for the specific event subgroup/pen and route.
 Another event on the same route starts unconfigured. Reopening the window or using
 Refresh preserves those choices. Settings update the overlay immediately.
-Routine event/roster status and the estimates notice are omitted from the overlay
-footer to leave more room for rankings. Event and roster errors still appear
+Routine event status and the estimates notice are omitted from the overlay
+footer to leave more room for rankings. Event errors still appear
 when action is needed.
 
 Every crossing in Settings shows its **start-to-finish range**, such as
@@ -77,19 +77,17 @@ through their metadata finish distance. Timed events and events without usable
 finish/lap metadata list the first circuit only and show a warning. Routes with
 no listed timed segments produce an empty settings list. If Sauce cannot supply
 compatible geometry or segment data, the window reports the error rather than
-using fixed-distance targets. Refresh retries event/roster loading; reopen the
+using fixed-distance targets. Refresh retries event loading; reopen the
 window if Sauce cached a failed geometry load.
 
 ### Teams
 
-The existing **DIRT Season 14** team lookup is retained: Zwift IDs are matched
-against the bundled lookup generated from `dirt_s14_roster.json`. This is not an
-event-specific roster service. Unknown IDs show **Not in roster** and multiple
-assignments show every team separated by `/`. After updating the source roster:
-
-```powershell
-node tools\build_dirt_stage_roster.mjs
-```
+The Team column uses Sauce's rider team field (`athlete.team`), the same source
+as Sauce's Nearby table, rather than a DIRT roster lookup. Assigned-team updates
+received in self/nearby data also refresh existing result rows without changing
+their times or order. Empty assignments show **No team**; riders whose team data
+has not arrived show **Team unavailable**. A partial update without team data
+does not erase a previously received assignment.
 
 ## Original Segment Times window
 

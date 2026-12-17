@@ -14,8 +14,7 @@ export function main() {
     const next = document.getElementById('next-segment');
     const countdown = document.getElementById('countdown');
     const timing = document.getElementById('timing');
-    const rosterStatus = document.getElementById('roster-status');
-    let teams = null;
+    const teams = new Map();
     let self;
     let eventId;
     let generation = 0;
@@ -31,7 +30,7 @@ export function main() {
         for (const result of tracker.rankings(select.value)) {
             const tr = document.createElement('tr');
             tr.classList.toggle('self', result.athleteId === String(self?.athleteId));
-            const team = teams ? teams[result.athleteId]?.join(' / ') || 'Not in roster' : 'Roster unavailable';
+            const team = teams.has(result.athleteId) ? teams.get(result.athleteId) || 'No team' : 'Team unavailable';
             const time = result.timeMs == null ? 'Clock unavailable' :
                 `${result.timeMs < 0 ? '-' : ''}${formatTime(Math.abs(result.timeMs))}`;
             for (const text of [result.name, team, time]) {
@@ -173,26 +172,15 @@ export function main() {
         renderProgress();
     }
 
-    async function loadRoster() {
-        rosterStatus.hidden = true;
-        rosterStatus.textContent = '';
-        try {
-            const response = await fetch('./dirt-roster.json');
-            if (!response.ok) throw new Error(`Roster HTTP ${response.status}`);
-            const roster = await response.json();
-            if (roster.season !== 14 || typeof roster.fetchedAt !== 'string' || !roster.teamsByZwiftId ||
-                Object.values(roster.teamsByZwiftId).some(names =>
-                    !Array.isArray(names) || !names.length || names.some(name => typeof name !== 'string'))) {
-                throw new Error('Invalid Season 14 team roster.');
-            }
-            teams = roster.teamsByZwiftId;
-        } catch (error) {
-            console.error('Event segment roster lookup failed:', error);
-            teams = null;
-            rosterStatus.hidden = false;
-            rosterStatus.textContent = `${error.message || error} Team names unavailable. Use Refresh to retry.`;
+    function updateEntry(entry) {
+        let changed = false;
+        const team = entry?.athlete?.team;
+        if (entry?.athleteId != null && (typeof team === 'string' || team === null)) {
+            const id = String(entry.athleteId);
+            changed = !teams.has(id) || teams.get(id) !== team;
+            teams.set(id, team);
         }
-        renderTable();
+        return tracker.update(entry) || changed;
     }
 
     Common.settingsStore.addEventListener('set', event => {
@@ -201,21 +189,19 @@ export function main() {
     select.addEventListener('change', renderTable);
     document.getElementById('refresh').addEventListener('click', () => {
         void loadEvent(self, true);
-        void loadRoster();
     });
     Common.subscribe('athlete/self', entry => {
         self = entry;
         void loadEvent(entry);
-        if (tracker.update(entry)) renderTable();
+        if (updateEntry(entry)) renderTable();
         renderProgress();
     });
     Common.subscribe('nearby', entries => {
         if (!Array.isArray(entries) || subgroupId(self) !== tracker.event?.subgroup) return;
         let changed = false;
-        for (const entry of entries) changed = tracker.update(entry) || changed;
+        for (const entry of entries) changed = updateEntry(entry) || changed;
         if (changed) renderTable();
     });
     renderTable();
     renderProgress();
-    void loadRoster();
 }

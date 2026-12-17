@@ -362,21 +362,6 @@ test('segments joined after their start remain available for FAL without inventi
     assert.deepEqual(tracker.rankings(row.id), []);
 });
 
-test('bundled roster matches every Zwift ID and preserves multiple team assignments', () => {
-    const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dirt_s14_roster.json')));
-    const bundled = JSON.parse(fs.readFileSync(path.join(directory, 'dirt-roster.json')));
-    const expected = {};
-    for (const team of source.teams) {
-        for (const rider of team.riders) {
-            if (rider.zwift_id == null) continue;
-            const teams = expected[String(rider.zwift_id)] ??= [];
-            if (!teams.includes(team.name)) teams.push(team.name);
-        }
-    }
-    assert.deepEqual(bundled.teamsByZwiftId, expected);
-    assert.equal(bundled.fetchedAt, source.fetched_at);
-});
-
 let harnessId = 0;
 async function overlayHarness(options = {}) {
     const {event, route, segments, subgroup} = await eventFixture();
@@ -394,7 +379,7 @@ async function overlayHarness(options = {}) {
         setAttribute() {}
     }
     const elements = Object.fromEntries([
-        'segment', 'results', 'status', 'next-segment', 'countdown', 'timing', 'roster-status', 'refresh',
+        'segment', 'results', 'status', 'next-segment', 'countdown', 'timing', 'refresh',
         'event-name', 'notice', 'crossings',
     ].map(id => [id, new Element()]));
     const subscriptions = {};
@@ -416,13 +401,13 @@ async function overlayHarness(options = {}) {
     };
     const previous = {document: globalThis.document, fetch: globalThis.fetch, error: console.error};
     const errors = [];
+    const fetches = [];
     console.error = (...args) => errors.push(args);
     globalThis.document = {getElementById: id => elements[id], createElement: () => new Element()};
-    globalThis.fetch = async () => ({
-        ok: true, json: async () => ({
-            season: 14, fetchedAt: '2026-11-25', teamsByZwiftId: {'1': ['Team <One>'], '3': ['Team A', 'Team B']},
-        }),
-    });
+    globalThis.fetch = async url => {
+        fetches.push(url);
+        throw new Error(`Unexpected fetch: ${url}`);
+    };
     const subgroups = new Map([[100, subgroup], [200, {...subgroup, id: 200}]]);
     globalThis.__eventTest = {
         enableSentry() {}, initInteractionListeners() {}, settingsStore: store,
@@ -448,7 +433,7 @@ async function overlayHarness(options = {}) {
     try {
         (await load('event-window.mjs')).main();
         (await load('event-settings.mjs')).settingsMain();
-        return {event, elements, subscriptions, store, data, errors, dispose};
+        return {event, elements, subscriptions, store, data, errors, fetches, dispose};
     } catch (error) {
         dispose();
         throw error;
@@ -468,8 +453,6 @@ test('pen discovery, settings-window choices, sorted Name/Team/Time tables and p
         assert.equal(data.eventContext.routeName, 'Test Circuit');
         assert.equal(elements.status.hidden, true);
         assert.equal(elements.status.textContent, '');
-        assert.equal(elements['roster-status'].hidden, true);
-        assert.equal(elements['roster-status'].textContent, '');
         assert.match(elements.countdown.textContent, /Choose FTS or FAL in Settings/);
         assert.equal(elements.crossings.children.length, 11);
         const distanceRange = row => {
@@ -495,6 +478,7 @@ test('pen discovery, settings-window choices, sorted Name/Team/Time tables and p
         for (const [id, start, duration] of [[1, 100000, 12000], [2, 200000, 6000], [3, 300000, 9000]]) {
             for (const [time, fraction] of [[start, -0.1], [start + duration, 1.1]]) {
                 const rider = sample(event, lead, id, time, fraction);
+                rider.athlete.team = id === 1 ? 'Team <One>' : id === 3 ? 'Race Team Three' : null;
                 if (id === 1) rider.athlete.sanitizedFullname = '<Rider>';
                 if (id === 1) subscriptions['athlete/self'](rider);
                 else subscriptions.nearby([rider]);
@@ -502,8 +486,8 @@ test('pen discovery, settings-window choices, sorted Name/Team/Time tables and p
         }
         const cells = () => elements.results.children.map(tr => tr.children.map(td => td.textContent));
         assert.deepEqual(cells(), [
-            ['Rider 2', 'Not in roster', '5.00 s'],
-            ['Rider 3', 'Team A / Team B', '7.50 s'],
+            ['Rider 2', 'No team', '5.00 s'],
+            ['Rider 3', 'Race Team Three', '7.50 s'],
             ['<Rider>', 'Team <One>', '10.00 s'],
         ]);
         choose(lead, 'FAL');
@@ -520,6 +504,7 @@ test('pen discovery, settings-window choices, sorted Name/Team/Time tables and p
         await tick();
         assert.equal(elements.segment.children.length, 3);
         assert.equal(cells().length, 3);
+        assert.deepEqual(h.fetches, []);
         const other = sample(event, lead, 1, 500000, -0.5, 0);
         other.state.eventSubgroupId = 200;
         subscriptions['athlete/self'](other);
@@ -607,25 +592,31 @@ test('an old asynchronous route lookup cannot overwrite a newly joined event', a
     }
 });
 
-test('roster errors remain visible while healthy and recovered overlays have no footer status', async () => {
+test('assigned team updates refresh existing rankings without new timing samples or a DIRT roster request', async () => {
     const h = await overlayHarness();
     try {
+        const row = rowFor(h.event, '9007199254740993000');
+        h.subscriptions['athlete/self'](sample(h.event, row, 1, 90000, -0.5, 0));
         await tick();
-        assert.equal(h.elements.status.hidden, true);
-        assert.equal(h.elements['roster-status'].hidden, true);
-        const workingFetch = globalThis.fetch;
-        globalThis.fetch = async () => ({ok: false, status: 503});
+        h.store.set('eventScoring', {[h.event.key]: {[row.id]: 'FTS'}});
+        const before = sample(h.event, row, 2, 100000, -0.1);
+        const after = sample(h.event, row, 2, 112000, 1.1);
+        h.subscriptions.nearby([before, after]);
+        const cells = () => h.elements.results.children[0].children.map(td => td.textContent);
+        assert.deepEqual(cells(), ['Rider 2', 'Team unavailable', '10.00 s']);
+        for (const [team, expected] of [['Race <Team>', 'Race <Team>'], [null, 'No team'], ['', 'No team'], ['New Team', 'New Team']]) {
+            h.subscriptions.nearby([{...after, athlete: {...after.athlete, team}}]);
+            assert.deepEqual(cells(), ['Rider 2', expected, '10.00 s']);
+        }
+        h.subscriptions.nearby([after, {...after, athlete: undefined}]);
+        assert.deepEqual(cells(), ['Rider 2', 'New Team', '10.00 s']);
         h.elements.refresh.listeners.click();
         await tick();
-        assert.equal(h.elements['roster-status'].hidden, false);
-        assert.match(h.elements['roster-status'].textContent, /Roster HTTP 503/);
-        globalThis.fetch = workingFetch;
-        h.elements.refresh.listeners.click();
-        await tick();
+        assert.deepEqual(cells(), ['Rider 2', 'New Team', '10.00 s']);
+        assert.equal(h.elements.results.children.length, 1);
+        assert.deepEqual(h.fetches, []);
         assert.equal(h.elements.status.hidden, true);
-        assert.equal(h.elements['roster-status'].hidden, true);
-        assert.equal(h.elements['roster-status'].textContent, '');
-        assert.equal(h.errors.length, 1);
+        assert.deepEqual(h.errors, []);
     } finally {
         h.dispose();
     }
