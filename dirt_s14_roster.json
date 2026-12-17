@@ -1,13 +1,14 @@
 {
   "season": 14,
   "source_url": "https://dirtracingseries.com/riders/teams/all/",
-  "fetched_at": "2026-11-25T18:37:43.185144+00:00",
+  "roster_source": "drs_mcp",
+  "fetched_at": "2026-12-17T08:38:29.446114+00:00",
   "complete": true,
   "team_count": 263,
   "rosters_fetched": 263,
-  "assignment_count": 1361,
-  "rider_count": 1314,
-  "profiles_fetched": 1314,
+  "assignment_count": 1335,
+  "rider_count": 1292,
+  "profiles_fetched": 1292,
   "missing_zwift_ids": 0,
   "teams": [
     {
@@ -135,19 +136,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10146,
-          "name": "Cristian C",
-          "url": "https://dirtracingseries.com/riders/profile/10146/",
+          "rider_id": 10391,
+          "name": "Andrea Cely",
+          "url": "https://dirtracingseries.com/riders/profile/10391/",
           "role": "Rider",
-          "zwift_id": 2375542,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10349,
-          "name": "Eugenio Tortajada",
-          "url": "https://dirtracingseries.com/riders/profile/10349/",
-          "role": "Rider",
-          "zwift_id": 663266,
+          "zwift_id": 6534480,
           "profile_fetched": true
         }
       ]
@@ -255,14 +248,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10259,
-          "name": "Andy McSavage",
-          "url": "https://dirtracingseries.com/riders/profile/10259/",
-          "role": "Rider",
-          "zwift_id": 3225961,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10258,
           "name": "Eelco Mulder",
           "url": "https://dirtracingseries.com/riders/profile/10258/",
@@ -287,19 +272,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10268,
-          "name": "Matt Davis",
-          "url": "https://dirtracingseries.com/riders/profile/10268/",
-          "role": "Rider",
-          "zwift_id": 2780065,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10304,
           "name": "Jason Fowler",
           "url": "https://dirtracingseries.com/riders/profile/10304/",
           "role": "Rider",
           "zwift_id": 555791,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10260,
+          "name": "Erik Janssens",
+          "url": "https://dirtracingseries.com/riders/profile/10260/",
+          "role": "Rider",
+          "zwift_id": 1892814,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10366,
+          "name": "Stijn Jorrit Veelen",
+          "url": "https://dirtracingseries.com/riders/profile/10366/",
+          "role": "Rider",
+          "zwift_id": 4001581,
           "profile_fetched": true
         }
       ]
@@ -456,14 +449,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10257,
-          "name": "Paul Irwin",
-          "url": "https://dirtracingseries.com/riders/profile/10257/",
-          "role": "Rider",
-          "zwift_id": 1252765,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10285,
           "name": "Wouter van Ierssel",
           "url": "https://dirtracingseries.com/riders/profile/10285/",
@@ -501,14 +486,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10292/",
           "role": "Rider",
           "zwift_id": 2945634,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10260,
-          "name": "Erik Janssens",
-          "url": "https://dirtracingseries.com/riders/profile/10260/",
-          "role": "Rider",
-          "zwift_id": 1892814,
           "profile_fetched": true
         }
       ]
@@ -681,22 +658,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4599,
-          "name": "Trevor Francis",
-          "url": "https://dirtracingseries.com/riders/profile/4599/",
-          "role": "Rider",
-          "zwift_id": 4027281,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7100,
-          "name": "Chris Maddock",
-          "url": "https://dirtracingseries.com/riders/profile/7100/",
-          "role": "Rider",
-          "zwift_id": 7482324,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3416,
           "name": "Kris Painter",
           "url": "https://dirtracingseries.com/riders/profile/3416/",
@@ -729,11 +690,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4798,
-          "name": "Kev Towning",
-          "url": "https://dirtracingseries.com/riders/profile/4798/",
+          "rider_id": 4528,
+          "name": "Florian Beer",
+          "url": "https://dirtracingseries.com/riders/profile/4528/",
           "role": "Rider",
-          "zwift_id": 2305776,
+          "zwift_id": 4634244,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 2713,
+          "name": "Loopy Lye",
+          "url": "https://dirtracingseries.com/riders/profile/2713/",
+          "role": "Rider",
+          "zwift_id": 105320,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 2294,
+          "name": "Chris Rick",
+          "url": "https://dirtracingseries.com/riders/profile/2294/",
+          "role": "Rider",
+          "zwift_id": 4633433,
           "profile_fetched": true
         }
       ]
@@ -801,6 +778,14 @@
           "url": "https://dirtracingseries.com/riders/profile/982/",
           "role": "Captain",
           "zwift_id": 459776,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4108,
+          "name": "Suzy Comfort",
+          "url": "https://dirtracingseries.com/riders/profile/4108/",
+          "role": "Rider",
+          "zwift_id": 495611,
           "profile_fetched": true
         }
       ]
@@ -882,14 +867,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4108,
-          "name": "Suzy Comfort",
-          "url": "https://dirtracingseries.com/riders/profile/4108/",
-          "role": "Rider",
-          "zwift_id": 495611,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 4475,
           "name": "William Korbel",
           "url": "https://dirtracingseries.com/riders/profile/4475/",
@@ -927,14 +904,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10028/",
           "role": "Rider",
           "zwift_id": 492262,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 1693,
-          "name": "Matty Bell",
-          "url": "https://dirtracingseries.com/riders/profile/1693/",
-          "role": "Captain",
-          "zwift_id": 2584863,
           "profile_fetched": true
         }
       ]
@@ -1016,19 +985,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4770,
-          "name": "Rob Mayes",
-          "url": "https://dirtracingseries.com/riders/profile/4770/",
-          "role": "Rider",
-          "zwift_id": 1287121,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3983,
           "name": "David Grindrod",
           "url": "https://dirtracingseries.com/riders/profile/3983/",
           "role": "Rider",
           "zwift_id": 4220633,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4485,
+          "name": "Sheridan Halls",
+          "url": "https://dirtracingseries.com/riders/profile/4485/",
+          "role": "Rider",
+          "zwift_id": 1454506,
           "profile_fetched": true
         }
       ]
@@ -1091,19 +1060,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 5064,
-          "name": "Jin Yamamoto",
-          "url": "https://dirtracingseries.com/riders/profile/5064/",
-          "role": "Rider",
-          "zwift_id": 2140418,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5752,
           "name": "Andrew Broadmoore",
           "url": "https://dirtracingseries.com/riders/profile/5752/",
           "role": "Rider",
           "zwift_id": 5266228,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10115,
+          "name": "Joseph Mascaro",
+          "url": "https://dirtracingseries.com/riders/profile/10115/",
+          "role": "Rider",
+          "zwift_id": 7714310,
           "profile_fetched": true
         }
       ]
@@ -1126,35 +1095,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7701,
-          "name": "Ryan Causs\u00e9",
-          "url": "https://dirtracingseries.com/riders/profile/7701/",
-          "role": "Rider",
-          "zwift_id": 996241,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 4991,
-          "name": "Kenny Polonski",
-          "url": "https://dirtracingseries.com/riders/profile/4991/",
-          "role": "Rider",
-          "zwift_id": 4285489,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5641,
           "name": "Nick Gallegos",
           "url": "https://dirtracingseries.com/riders/profile/5641/",
           "role": "Rider",
           "zwift_id": 5852966,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7358,
-          "name": "Charlie Li",
-          "url": "https://dirtracingseries.com/riders/profile/7358/",
-          "role": "Rider",
-          "zwift_id": 6766741,
           "profile_fetched": true
         },
         {
@@ -1232,6 +1177,25 @@
           "url": "https://dirtracingseries.com/riders/profile/9977/",
           "role": "Rider",
           "zwift_id": 372198,
+          "profile_fetched": true
+        }
+      ]
+    },
+    {
+      "team_id": 990,
+      "name": "COALITION Danu",
+      "url": "https://dirtracingseries.com/riders/990/",
+      "time_zone": "US E",
+      "league": "Linguine",
+      "category": "04 Sapphire - Amethyst",
+      "roster_fetched": true,
+      "riders": [
+        {
+          "rider_id": 6119,
+          "name": "Mike Rovin",
+          "url": "https://dirtracingseries.com/riders/profile/6119/",
+          "role": "Rider",
+          "zwift_id": 6130291,
           "profile_fetched": true
         }
       ]
@@ -1414,6 +1378,25 @@
       ]
     },
     {
+      "team_id": 828,
+      "name": "COALITION Insomnia",
+      "url": "https://dirtracingseries.com/riders/828/",
+      "time_zone": "EMEA W",
+      "league": "Rotini",
+      "category": "04 Sapphire",
+      "roster_fetched": true,
+      "riders": [
+        {
+          "rider_id": 4770,
+          "name": "Rob Mayes",
+          "url": "https://dirtracingseries.com/riders/profile/4770/",
+          "role": "Rider",
+          "zwift_id": 1287121,
+          "profile_fetched": true
+        }
+      ]
+    },
+    {
       "team_id": 1263,
       "name": "COALITION Loucetios",
       "url": "https://dirtracingseries.com/riders/1263/",
@@ -1490,14 +1473,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 6119,
-          "name": "Mike Rovin",
-          "url": "https://dirtracingseries.com/riders/profile/6119/",
-          "role": "Rider",
-          "zwift_id": 6130291,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 9851,
           "name": "Brian Maier",
           "url": "https://dirtracingseries.com/riders/profile/9851/",
@@ -1530,11 +1505,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10115,
-          "name": "Joseph Mascaro",
-          "url": "https://dirtracingseries.com/riders/profile/10115/",
+          "rider_id": 9516,
+          "name": "Reid Veto",
+          "url": "https://dirtracingseries.com/riders/profile/9516/",
           "role": "Rider",
-          "zwift_id": 7714310,
+          "zwift_id": 264557,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6218,
+          "name": "Daniel Lewis",
+          "url": "https://dirtracingseries.com/riders/profile/6218/",
+          "role": "Rider",
+          "zwift_id": 5914536,
           "profile_fetched": true
         }
       ]
@@ -1570,14 +1553,6 @@
           "url": "https://dirtracingseries.com/riders/profile/5118/",
           "role": "Captain",
           "zwift_id": 177107,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 9516,
-          "name": "Reid Veto",
-          "url": "https://dirtracingseries.com/riders/profile/9516/",
-          "role": "Rider",
-          "zwift_id": 264557,
           "profile_fetched": true
         },
         {
@@ -1622,6 +1597,14 @@
           "role": "Rider",
           "zwift_id": 2829324,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 4485,
+          "name": "Sheridan Halls",
+          "url": "https://dirtracingseries.com/riders/profile/4485/",
+          "role": "Rider",
+          "zwift_id": 1454506,
+          "profile_fetched": true
         }
       ]
     },
@@ -1656,6 +1639,22 @@
           "url": "https://dirtracingseries.com/riders/profile/7549/",
           "role": "Rider",
           "zwift_id": 189547,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10369,
+          "name": "petar todorov",
+          "url": "https://dirtracingseries.com/riders/profile/10369/",
+          "role": "Rider",
+          "zwift_id": 19840,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 1709,
+          "name": "Karel Boerrigter",
+          "url": "https://dirtracingseries.com/riders/profile/1709/",
+          "role": "Rider",
+          "zwift_id": 4373830,
           "profile_fetched": true
         }
       ]
@@ -1839,11 +1838,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 8848,
-          "name": "Jerry Oser",
-          "url": "https://dirtracingseries.com/riders/profile/8848/",
+          "rider_id": 7508,
+          "name": "Deb Preller",
+          "url": "https://dirtracingseries.com/riders/profile/7508/",
           "role": "Rider",
-          "zwift_id": 5361928,
+          "zwift_id": 3165827,
           "profile_fetched": true
         }
       ]
@@ -1882,11 +1881,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7656,
-          "name": "Chris Wallace",
-          "url": "https://dirtracingseries.com/riders/profile/7656/",
+          "rider_id": 8848,
+          "name": "Jerry Oser",
+          "url": "https://dirtracingseries.com/riders/profile/8848/",
           "role": "Rider",
-          "zwift_id": 1567268,
+          "zwift_id": 5361928,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 9520,
+          "name": "Nick Katagiri",
+          "url": "https://dirtracingseries.com/riders/profile/9520/",
+          "role": "Rider",
+          "zwift_id": 5763315,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10398,
+          "name": "Gabriel Bender",
+          "url": "https://dirtracingseries.com/riders/profile/10398/",
+          "role": "Rider",
+          "zwift_id": 7066019,
           "profile_fetched": true
         }
       ]
@@ -1900,14 +1915,6 @@
       "category": "04 Sapphire",
       "roster_fetched": true,
       "riders": [
-        {
-          "rider_id": 9323,
-          "name": "Fabio Benotti",
-          "url": "https://dirtracingseries.com/riders/profile/9323/",
-          "role": "Rider",
-          "zwift_id": 5932909,
-          "profile_fetched": true
-        },
         {
           "rider_id": 5670,
           "name": "James Chadwick",
@@ -1966,6 +1973,14 @@
           "role": "Rider",
           "zwift_id": 7070492,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 10359,
+          "name": "Dillon Pronovost",
+          "url": "https://dirtracingseries.com/riders/profile/10359/",
+          "role": "Rider",
+          "zwift_id": 108796,
+          "profile_fetched": true
         }
       ]
     },
@@ -2011,14 +2026,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10182,
-          "name": "Nico Molina",
-          "url": "https://dirtracingseries.com/riders/profile/10182/",
-          "role": "Rider",
-          "zwift_id": 8531820,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2743,
           "name": ". Dabid_C",
           "url": "https://dirtracingseries.com/riders/profile/2743/",
@@ -2027,19 +2034,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9577,
-          "name": "Juan Bass",
-          "url": "https://dirtracingseries.com/riders/profile/9577/",
-          "role": "Rider",
-          "zwift_id": 6545981,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5214,
           "name": "Vicente Polo Galcera",
           "url": "https://dirtracingseries.com/riders/profile/5214/",
           "role": "Rider",
           "zwift_id": 2102754,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10349,
+          "name": "Eugenio Tortajada",
+          "url": "https://dirtracingseries.com/riders/profile/10349/",
+          "role": "Rider",
+          "zwift_id": 663266,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10182,
+          "name": "Nico Molina",
+          "url": "https://dirtracingseries.com/riders/profile/10182/",
+          "role": "Rider",
+          "zwift_id": 8531820,
           "profile_fetched": true
         }
       ]
@@ -2075,6 +2090,14 @@
           "url": "https://dirtracingseries.com/riders/profile/5969/",
           "role": "Rider",
           "zwift_id": 1457128,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 3728,
+          "name": "Matt Steele",
+          "url": "https://dirtracingseries.com/riders/profile/3728/",
+          "role": "Rider",
+          "zwift_id": 2840466,
           "profile_fetched": true
         }
       ]
@@ -2129,14 +2152,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 2074,
-          "name": "Mark Steinwachs",
-          "url": "https://dirtracingseries.com/riders/profile/2074/",
-          "role": "Rider",
-          "zwift_id": 2925760,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7885,
           "name": "Zach Faust",
           "url": "https://dirtracingseries.com/riders/profile/7885/",
@@ -2145,11 +2160,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7163,
-          "name": "Matthew Stuart",
-          "url": "https://dirtracingseries.com/riders/profile/7163/",
+          "rider_id": 5841,
+          "name": "Dustin Hoffmeister",
+          "url": "https://dirtracingseries.com/riders/profile/5841/",
+          "role": "Captain",
+          "zwift_id": 4635599,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 238,
+          "name": "Billy Almaguer",
+          "url": "https://dirtracingseries.com/riders/profile/238/",
           "role": "Rider",
-          "zwift_id": 6935482,
+          "zwift_id": 540612,
           "profile_fetched": true
         }
       ]
@@ -2185,14 +2208,6 @@
           "url": "https://dirtracingseries.com/riders/profile/4531/",
           "role": "Captain",
           "zwift_id": 4208831,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 2547,
-          "name": "Kris Wadrop",
-          "url": "https://dirtracingseries.com/riders/profile/2547/",
-          "role": "Rider",
-          "zwift_id": 3023695,
           "profile_fetched": true
         },
         {
@@ -2255,14 +2270,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 68,
-          "name": "Jeff Hue",
-          "url": "https://dirtracingseries.com/riders/profile/68/",
-          "role": "Rider",
-          "zwift_id": 487613,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10215,
           "name": "Brent Keene",
           "url": "https://dirtracingseries.com/riders/profile/10215/",
@@ -2284,6 +2291,14 @@
           "url": "https://dirtracingseries.com/riders/profile/10360/",
           "role": "Rider",
           "zwift_id": 751908,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7163,
+          "name": "Matthew Stuart",
+          "url": "https://dirtracingseries.com/riders/profile/7163/",
+          "role": "Rider",
+          "zwift_id": 6935482,
           "profile_fetched": true
         }
       ]
@@ -2330,14 +2345,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 8179,
-          "name": "Stuart Bayliss",
-          "url": "https://dirtracingseries.com/riders/profile/8179/",
-          "role": "Rider",
-          "zwift_id": 7018812,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2958,
           "name": "Jeff Kitto",
           "url": "https://dirtracingseries.com/riders/profile/2958/",
@@ -2359,6 +2366,14 @@
           "url": "https://dirtracingseries.com/riders/profile/6526/",
           "role": "Rider",
           "zwift_id": 336742,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 5223,
+          "name": "Liam Jones",
+          "url": "https://dirtracingseries.com/riders/profile/5223/",
+          "role": "Rider",
+          "zwift_id": 5830872,
           "profile_fetched": true
         }
       ]
@@ -2410,6 +2425,14 @@
           "url": "https://dirtracingseries.com/riders/profile/6432/",
           "role": "Rider",
           "zwift_id": 5635774,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 8179,
+          "name": "Stuart Bayliss",
+          "url": "https://dirtracingseries.com/riders/profile/8179/",
+          "role": "Rider",
+          "zwift_id": 7018812,
           "profile_fetched": true
         }
       ]
@@ -2485,6 +2508,49 @@
           "url": "https://dirtracingseries.com/riders/profile/610/",
           "role": "Rider",
           "zwift_id": 3377459,
+          "profile_fetched": true
+        }
+      ]
+    },
+    {
+      "team_id": 1887,
+      "name": "DIRTy Castaways",
+      "url": "https://dirtracingseries.com/riders/1887/",
+      "time_zone": "Atlantic",
+      "league": "Fettuccine",
+      "category": "06 Platinum - Gold",
+      "roster_fetched": true,
+      "riders": [
+        {
+          "rider_id": 7509,
+          "name": "Jacob Mills",
+          "url": "https://dirtracingseries.com/riders/profile/7509/",
+          "role": "Rider",
+          "zwift_id": 6731123,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 1395,
+          "name": "Michael Weissmann",
+          "url": "https://dirtracingseries.com/riders/profile/1395/",
+          "role": "Rider",
+          "zwift_id": 256362,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 101,
+          "name": "Al Feng",
+          "url": "https://dirtracingseries.com/riders/profile/101/",
+          "role": "Rider",
+          "zwift_id": 1551891,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 542,
+          "name": "Graham Partain",
+          "url": "https://dirtracingseries.com/riders/profile/542/",
+          "role": "Rider",
+          "zwift_id": 64048,
           "profile_fetched": true
         }
       ]
@@ -2566,22 +2632,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 67,
-          "name": "Cl\u00e9ment Desl\u00e9",
-          "url": "https://dirtracingseries.com/riders/profile/67/",
-          "role": "Rider",
-          "zwift_id": 2533198,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 382,
-          "name": "Hollie Burgin",
-          "url": "https://dirtracingseries.com/riders/profile/382/",
-          "role": "Rider",
-          "zwift_id": 1921340,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 4039,
           "name": "Peter Sands",
           "url": "https://dirtracingseries.com/riders/profile/4039/",
@@ -2606,11 +2656,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10122,
-          "name": "simon cotton",
-          "url": "https://dirtracingseries.com/riders/profile/10122/",
+          "rider_id": 10259,
+          "name": "Andy McSavage",
+          "url": "https://dirtracingseries.com/riders/profile/10259/",
           "role": "Rider",
-          "zwift_id": 8247999,
+          "zwift_id": 3225961,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 157,
+          "name": "Craig Stiles",
+          "url": "https://dirtracingseries.com/riders/profile/157/",
+          "role": "Rider",
+          "zwift_id": 1714,
           "profile_fetched": true
         }
       ]
@@ -2789,6 +2847,14 @@
           "role": "Rider",
           "zwift_id": 419999,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 1774,
+          "name": "Bl\u00e4ir Hafford",
+          "url": "https://dirtracingseries.com/riders/profile/1774/",
+          "role": "Rider",
+          "zwift_id": 4149947,
+          "profile_fetched": true
         }
       ]
     },
@@ -2909,14 +2975,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7209,
-          "name": "Chris Freeman",
-          "url": "https://dirtracingseries.com/riders/profile/7209/",
-          "role": "Rider",
-          "zwift_id": 5977504,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7320,
           "name": "John Rabara",
           "url": "https://dirtracingseries.com/riders/profile/7320/",
@@ -2981,14 +3039,6 @@
           "url": "https://dirtracingseries.com/riders/profile/3898/",
           "role": "Rider",
           "zwift_id": 1098357,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 1774,
-          "name": "Bl\u00e4ir Hafford",
-          "url": "https://dirtracingseries.com/riders/profile/1774/",
-          "role": "Rider",
-          "zwift_id": 4149947,
           "profile_fetched": true
         }
       ]
@@ -3136,6 +3186,16 @@
       ]
     },
     {
+      "team_id": 779,
+      "name": "DIRTy Sprocket Launchers",
+      "url": "https://dirtracingseries.com/riders/779/",
+      "time_zone": "Atlantic",
+      "league": "Fettuccine",
+      "category": "06 Platinum - Gold",
+      "roster_fetched": true,
+      "riders": []
+    },
+    {
       "team_id": 743,
       "name": "DIRTy Sprocketeers",
       "url": "https://dirtracingseries.com/riders/743/",
@@ -3198,14 +3258,6 @@
           "url": "https://dirtracingseries.com/riders/profile/851/",
           "role": "Rider",
           "zwift_id": 643156,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10311,
-          "name": "Jason Radosevich",
-          "url": "https://dirtracingseries.com/riders/profile/10311/",
-          "role": "Rider",
-          "zwift_id": 5717,
           "profile_fetched": true
         }
       ]
@@ -3316,14 +3368,6 @@
           "url": "https://dirtracingseries.com/riders/profile/4/",
           "role": "Captain",
           "zwift_id": 620827,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 2130,
-          "name": "Ronald Damme",
-          "url": "https://dirtracingseries.com/riders/profile/2130/",
-          "role": "Rider",
-          "zwift_id": 901874,
           "profile_fetched": true
         },
         {
@@ -3534,14 +3578,6 @@
           "role": "Rider",
           "zwift_id": 2047531,
           "profile_fetched": true
-        },
-        {
-          "rider_id": 5223,
-          "name": "Liam Jones",
-          "url": "https://dirtracingseries.com/riders/profile/5223/",
-          "role": "Rider",
-          "zwift_id": 5830872,
-          "profile_fetched": true
         }
       ]
     },
@@ -3609,22 +3645,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 8539,
-          "name": "Michael Gerstenberger",
-          "url": "https://dirtracingseries.com/riders/profile/8539/",
-          "role": "Rider",
-          "zwift_id": 1043216,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8327,
-          "name": "Tobias Schmitt",
-          "url": "https://dirtracingseries.com/riders/profile/8327/",
-          "role": "Rider",
-          "zwift_id": 6750689,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10350,
           "name": "Danilo Nisse",
           "url": "https://dirtracingseries.com/riders/profile/10350/",
@@ -3684,22 +3704,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 8539,
-          "name": "Michael Gerstenberger",
-          "url": "https://dirtracingseries.com/riders/profile/8539/",
-          "role": "Rider",
-          "zwift_id": 1043216,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8327,
-          "name": "Tobias Schmitt",
-          "url": "https://dirtracingseries.com/riders/profile/8327/",
-          "role": "Rider",
-          "zwift_id": 6750689,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10350,
           "name": "Danilo Nisse",
           "url": "https://dirtracingseries.com/riders/profile/10350/",
@@ -3748,16 +3752,6 @@
           "profile_fetched": true
         }
       ]
-    },
-    {
-      "team_id": 1886,
-      "name": "DNSTY ZWO",
-      "url": "https://dirtracingseries.com/riders/1886/",
-      "time_zone": "EMEA C",
-      "league": "Tortellini",
-      "category": "03 Emerald",
-      "roster_fetched": true,
-      "riders": []
     },
     {
       "team_id": 1744,
@@ -3893,6 +3887,22 @@
           "url": "https://dirtracingseries.com/riders/profile/9878/",
           "role": "Rider",
           "zwift_id": 97946,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 382,
+          "name": "Hollie Burgin",
+          "url": "https://dirtracingseries.com/riders/profile/382/",
+          "role": "Rider",
+          "zwift_id": 1921340,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 67,
+          "name": "Cl\u00e9ment Desl\u00e9",
+          "url": "https://dirtracingseries.com/riders/profile/67/",
+          "role": "Rider",
+          "zwift_id": 2533198,
           "profile_fetched": true
         }
       ]
@@ -4209,14 +4219,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7249,
-          "name": "David Baker",
-          "url": "https://dirtracingseries.com/riders/profile/7249/",
-          "role": "Rider",
-          "zwift_id": 3546905,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 681,
           "name": "Steve Schilling",
           "url": "https://dirtracingseries.com/riders/profile/681/",
@@ -4231,6 +4233,30 @@
           "role": "Rider",
           "zwift_id": 4462086,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 7197,
+          "name": "Will Texter",
+          "url": "https://dirtracingseries.com/riders/profile/7197/",
+          "role": "Rider",
+          "zwift_id": 5878268,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7249,
+          "name": "David Baker",
+          "url": "https://dirtracingseries.com/riders/profile/7249/",
+          "role": "Rider",
+          "zwift_id": 3546905,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 382,
+          "name": "Hollie Burgin",
+          "url": "https://dirtracingseries.com/riders/profile/382/",
+          "role": "Rider",
+          "zwift_id": 1921340,
+          "profile_fetched": true
         }
       ]
     },
@@ -4243,14 +4269,6 @@
       "category": "04 Sapphire - Amethyst",
       "roster_fetched": true,
       "riders": [
-        {
-          "rider_id": 1542,
-          "name": "Brent Sensenig",
-          "url": "https://dirtracingseries.com/riders/profile/1542/",
-          "role": "Rider",
-          "zwift_id": 465714,
-          "profile_fetched": true
-        },
         {
           "rider_id": 6556,
           "name": "Casey Schumm",
@@ -4627,14 +4645,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 592,
-          "name": "Susan Lyle",
-          "url": "https://dirtracingseries.com/riders/profile/592/",
-          "role": "Rider",
-          "zwift_id": 2875688,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 9865,
           "name": "Niall Mckee",
           "url": "https://dirtracingseries.com/riders/profile/9865/",
@@ -4648,6 +4658,14 @@
           "url": "https://dirtracingseries.com/riders/profile/2067/",
           "role": "Rider",
           "zwift_id": 1098217,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4191,
+          "name": "Richard Britton",
+          "url": "https://dirtracingseries.com/riders/profile/4191/",
+          "role": "Rider",
+          "zwift_id": 1610770,
           "profile_fetched": true
         }
       ]
@@ -4714,6 +4732,14 @@
           "url": "https://dirtracingseries.com/riders/profile/6653/",
           "role": "Rider",
           "zwift_id": 5976730,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10417,
+          "name": "Jason Williams",
+          "url": "https://dirtracingseries.com/riders/profile/10417/",
+          "role": "Rider",
+          "zwift_id": 1797120,
           "profile_fetched": true
         }
       ]
@@ -4954,6 +4980,22 @@
           "role": "Captain",
           "zwift_id": 5228528,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 3812,
+          "name": "Gry Bruun-Rasmussen",
+          "url": "https://dirtracingseries.com/riders/profile/3812/",
+          "role": "Rider",
+          "zwift_id": 3392091,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 3637,
+          "name": "Louise Everitt",
+          "url": "https://dirtracingseries.com/riders/profile/3637/",
+          "role": "Rider",
+          "zwift_id": 865332,
+          "profile_fetched": true
         }
       ]
     },
@@ -5004,6 +5046,14 @@
           "url": "https://dirtracingseries.com/riders/profile/1415/",
           "role": "Rider",
           "zwift_id": 317845,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 3844,
+          "name": "Jeroen Romijn",
+          "url": "https://dirtracingseries.com/riders/profile/3844/",
+          "role": "Rider",
+          "zwift_id": 1398858,
           "profile_fetched": true
         }
       ]
@@ -5075,6 +5125,14 @@
           "role": "Rider",
           "zwift_id": 571813,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 1145,
+          "name": "Andriy Gladkyy",
+          "url": "https://dirtracingseries.com/riders/profile/1145/",
+          "role": "Rider",
+          "zwift_id": 4611954,
+          "profile_fetched": true
         }
       ]
     },
@@ -5093,14 +5151,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10129/",
           "role": "Rider",
           "zwift_id": 8072252,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10341,
-          "name": "Andy Parsons",
-          "url": "https://dirtracingseries.com/riders/profile/10341/",
-          "role": "Rider",
-          "zwift_id": 8403935,
           "profile_fetched": true
         },
         {
@@ -5445,14 +5495,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4433,
-          "name": "Fabio D'Elia",
-          "url": "https://dirtracingseries.com/riders/profile/4433/",
-          "role": "Rider",
-          "zwift_id": 4558551,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5766,
           "name": "Alan Murray (GXY)",
           "url": "https://dirtracingseries.com/riders/profile/5766/",
@@ -5482,6 +5524,22 @@
           "url": "https://dirtracingseries.com/riders/profile/849/",
           "role": "Rider",
           "zwift_id": 1529775,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4998,
+          "name": "Mark ferriday",
+          "url": "https://dirtracingseries.com/riders/profile/4998/",
+          "role": "Rider",
+          "zwift_id": 3722185,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4433,
+          "name": "Fabio D'Elia",
+          "url": "https://dirtracingseries.com/riders/profile/4433/",
+          "role": "Rider",
+          "zwift_id": 4558551,
           "profile_fetched": true
         }
       ]
@@ -5561,6 +5619,14 @@
           "role": "Rider",
           "zwift_id": 361912,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 431,
+          "name": "Douglas Munro",
+          "url": "https://dirtracingseries.com/riders/profile/431/",
+          "role": "Rider",
+          "zwift_id": 3803453,
+          "profile_fetched": true
         }
       ]
     },
@@ -5628,6 +5694,14 @@
           "role": "Rider",
           "zwift_id": 5448272,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 9951,
+          "name": "Randy Scarbrough",
+          "url": "https://dirtracingseries.com/riders/profile/9951/",
+          "role": "Rider",
+          "zwift_id": 210207,
+          "profile_fetched": true
         }
       ]
     },
@@ -5676,19 +5750,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 1145,
-          "name": "Andriy Gladkyy",
-          "url": "https://dirtracingseries.com/riders/profile/1145/",
+          "rider_id": 5828,
+          "name": "Darren Curtis",
+          "url": "https://dirtracingseries.com/riders/profile/5828/",
           "role": "Rider",
-          "zwift_id": 4611954,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6797,
-          "name": "Victor Kitayev",
-          "url": "https://dirtracingseries.com/riders/profile/6797/",
-          "role": "Rider",
-          "zwift_id": 1843568,
+          "zwift_id": 5311566,
           "profile_fetched": true
         }
       ]
@@ -5926,14 +5992,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 6904,
-          "name": "Jill Wood",
-          "url": "https://dirtracingseries.com/riders/profile/6904/",
-          "role": "Rider",
-          "zwift_id": 6567346,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 6297,
           "name": "Helen Helen Fletcher",
           "url": "https://dirtracingseries.com/riders/profile/6297/",
@@ -6002,6 +6060,14 @@
           "role": "Rider",
           "zwift_id": 7846031,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 10394,
+          "name": "James William Reynolds",
+          "url": "https://dirtracingseries.com/riders/profile/10394/",
+          "role": "Rider",
+          "zwift_id": 6887516,
+          "profile_fetched": true
         }
       ]
     },
@@ -6037,6 +6103,14 @@
           "role": "Rider",
           "zwift_id": 684573,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 6721,
+          "name": "Robert Armitage",
+          "url": "https://dirtracingseries.com/riders/profile/6721/",
+          "role": "Rider",
+          "zwift_id": 1188059,
+          "profile_fetched": true
         }
       ]
     },
@@ -6059,14 +6133,6 @@
       "category": "04 Sapphire",
       "roster_fetched": true,
       "riders": [
-        {
-          "rider_id": 10023,
-          "name": "Matt Hartley",
-          "url": "https://dirtracingseries.com/riders/profile/10023/",
-          "role": "Rider",
-          "zwift_id": 2686515,
-          "profile_fetched": true
-        },
         {
           "rider_id": 768,
           "name": "Mark Mark Feeney",
@@ -6165,14 +6231,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 8230,
-          "name": "Darren Shiels",
-          "url": "https://dirtracingseries.com/riders/profile/8230/",
-          "role": "Rider",
-          "zwift_id": 248001,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 8227,
           "name": "Will Reynolds",
           "url": "https://dirtracingseries.com/riders/profile/8227/",
@@ -6181,11 +6239,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10283,
-          "name": "James Selvey",
-          "url": "https://dirtracingseries.com/riders/profile/10283/",
+          "rider_id": 6100,
+          "name": "Dominic Sherman",
+          "url": "https://dirtracingseries.com/riders/profile/6100/",
           "role": "Rider",
-          "zwift_id": 3531359,
+          "zwift_id": 232041,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 9833,
+          "name": "Graeme Moore",
+          "url": "https://dirtracingseries.com/riders/profile/9833/",
+          "role": "Rider",
+          "zwift_id": 1407822,
           "profile_fetched": true
         }
       ]
@@ -6446,22 +6512,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 9609,
-          "name": "Francisco Platoxico",
-          "url": "https://dirtracingseries.com/riders/profile/9609/",
-          "role": "Rider",
-          "zwift_id": 453310,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 9990,
-          "name": "Volker VILLEPONTOUX",
-          "url": "https://dirtracingseries.com/riders/profile/9990/",
-          "role": "Rider",
-          "zwift_id": 548693,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 9643,
           "name": "Joseba Txingurri",
           "url": "https://dirtracingseries.com/riders/profile/9643/",
@@ -6478,22 +6528,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10197,
-          "name": "Enric Mar\u00ed Moreno",
-          "url": "https://dirtracingseries.com/riders/profile/10197/",
-          "role": "Rider",
-          "zwift_id": 7424090,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10282,
-          "name": "David Alarcon",
-          "url": "https://dirtracingseries.com/riders/profile/10282/",
-          "role": "Rider",
-          "zwift_id": 841839,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10337,
           "name": "Fabi\u00e1n Artime",
           "url": "https://dirtracingseries.com/riders/profile/10337/",
@@ -6502,11 +6536,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10185,
-          "name": "Jep Doblado",
-          "url": "https://dirtracingseries.com/riders/profile/10185/",
-          "role": "Rider",
-          "zwift_id": 8626715,
+          "rider_id": 9633,
+          "name": "Bosco Bolland",
+          "url": "https://dirtracingseries.com/riders/profile/9633/",
+          "role": "Captain",
+          "zwift_id": 1415116,
           "profile_fetched": true
         }
       ]
@@ -6690,14 +6724,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 2246,
-          "name": "Dale Huckabee",
-          "url": "https://dirtracingseries.com/riders/profile/2246/",
-          "role": "Rider",
-          "zwift_id": 196329,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2675,
           "name": "Christopher Walker",
           "url": "https://dirtracingseries.com/riders/profile/2675/",
@@ -6706,19 +6732,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 1542,
-          "name": "Brent Sensenig",
-          "url": "https://dirtracingseries.com/riders/profile/1542/",
+          "rider_id": 43,
+          "name": "Dean Nordhielm",
+          "url": "https://dirtracingseries.com/riders/profile/43/",
           "role": "Rider",
-          "zwift_id": 465714,
+          "zwift_id": 4705365,
           "profile_fetched": true
         },
         {
-          "rider_id": 2040,
-          "name": "Pike Reardon",
-          "url": "https://dirtracingseries.com/riders/profile/2040/",
+          "rider_id": 7619,
+          "name": "Levi Gibson",
+          "url": "https://dirtracingseries.com/riders/profile/7619/",
           "role": "Rider",
-          "zwift_id": 549371,
+          "zwift_id": 647442,
           "profile_fetched": true
         }
       ]
@@ -6738,14 +6764,6 @@
           "url": "https://dirtracingseries.com/riders/profile/1575/",
           "role": "Rider",
           "zwift_id": 1168536,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7619,
-          "name": "Levi Gibson",
-          "url": "https://dirtracingseries.com/riders/profile/7619/",
-          "role": "Rider",
-          "zwift_id": 647442,
           "profile_fetched": true
         },
         {
@@ -6908,6 +6926,14 @@
           "role": "Rider",
           "zwift_id": 213940,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 2040,
+          "name": "Pike Reardon",
+          "url": "https://dirtracingseries.com/riders/profile/2040/",
+          "role": "Rider",
+          "zwift_id": 549371,
+          "profile_fetched": true
         }
       ]
     },
@@ -7036,14 +7062,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10184,
-          "name": "Florian Peters",
-          "url": "https://dirtracingseries.com/riders/profile/10184/",
-          "role": "Rider",
-          "zwift_id": 4404849,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10156,
           "name": "Frank de Jong",
           "url": "https://dirtracingseries.com/riders/profile/10156/",
@@ -7142,6 +7160,14 @@
           "url": "https://dirtracingseries.com/riders/profile/5754/",
           "role": "Rider",
           "zwift_id": 560741,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6772,
+          "name": "Scott Michalik",
+          "url": "https://dirtracingseries.com/riders/profile/6772/",
+          "role": "Rider",
+          "zwift_id": 22957,
           "profile_fetched": true
         }
       ]
@@ -7277,6 +7303,22 @@
           "role": "Rider",
           "zwift_id": 2372,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 10348,
+          "name": "Thomas Robichaud",
+          "url": "https://dirtracingseries.com/riders/profile/10348/",
+          "role": "Rider",
+          "zwift_id": 8480584,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6176,
+          "name": "Brandon Brandon Krulik",
+          "url": "https://dirtracingseries.com/riders/profile/6176/",
+          "role": "Rider",
+          "zwift_id": 2414205,
+          "profile_fetched": true
         }
       ]
     },
@@ -7338,19 +7380,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 3989,
-          "name": "Will Miller",
-          "url": "https://dirtracingseries.com/riders/profile/3989/",
-          "role": "Rider",
-          "zwift_id": 4690567,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 8369,
           "name": "Ben Bishop",
           "url": "https://dirtracingseries.com/riders/profile/8369/",
           "role": "Rider",
           "zwift_id": 3482332,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 5225,
+          "name": "Florian Kl\u00e4mpfl",
+          "url": "https://dirtracingseries.com/riders/profile/5225/",
+          "role": "Rider",
+          "zwift_id": 3291561,
           "profile_fetched": true
         }
       ]
@@ -7370,14 +7412,6 @@
           "url": "https://dirtracingseries.com/riders/profile/5363/",
           "role": "Rider",
           "zwift_id": 168934,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6772,
-          "name": "Scott Michalik",
-          "url": "https://dirtracingseries.com/riders/profile/6772/",
-          "role": "Rider",
-          "zwift_id": 22957,
           "profile_fetched": true
         },
         {
@@ -7411,6 +7445,22 @@
           "role": "Rider",
           "zwift_id": 7279544,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 3063,
+          "name": "Joshua Hulse",
+          "url": "https://dirtracingseries.com/riders/profile/3063/",
+          "role": "Rider",
+          "zwift_id": 3326792,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6372,
+          "name": "Peter Street",
+          "url": "https://dirtracingseries.com/riders/profile/6372/",
+          "role": "Rider",
+          "zwift_id": 3229591,
+          "profile_fetched": true
         }
       ]
     },
@@ -7432,14 +7482,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10348,
-          "name": "Thomas Robichaud",
-          "url": "https://dirtracingseries.com/riders/profile/10348/",
-          "role": "Rider",
-          "zwift_id": 8480584,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5361,
           "name": "Jonathan Graham",
           "url": "https://dirtracingseries.com/riders/profile/5361/",
@@ -7453,6 +7495,14 @@
           "url": "https://dirtracingseries.com/riders/profile/10387/",
           "role": "Rider",
           "zwift_id": 5208808,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7165,
+          "name": "David Kent",
+          "url": "https://dirtracingseries.com/riders/profile/7165/",
+          "role": "Rider",
+          "zwift_id": 849278,
           "profile_fetched": true
         }
       ]
@@ -7711,11 +7761,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10149,
-          "name": "Jordan Hurley",
-          "url": "https://dirtracingseries.com/riders/profile/10149/",
+          "rider_id": 10220,
+          "name": "Andreas Gustafsson",
+          "url": "https://dirtracingseries.com/riders/profile/10220/",
           "role": "Rider",
-          "zwift_id": 7146084,
+          "zwift_id": 8248064,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10158,
+          "name": "Jan-Willem van Leeuwen",
+          "url": "https://dirtracingseries.com/riders/profile/10158/",
+          "role": "Rider",
+          "zwift_id": 5696824,
           "profile_fetched": true
         }
       ]
@@ -7786,11 +7844,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10158,
-          "name": "Jan-Willem van Leeuwen",
-          "url": "https://dirtracingseries.com/riders/profile/10158/",
+          "rider_id": 10159,
+          "name": "Ben West [RtB]",
+          "url": "https://dirtracingseries.com/riders/profile/10159/",
           "role": "Rider",
-          "zwift_id": 5696824,
+          "zwift_id": 8422750,
           "profile_fetched": true
         }
       ]
@@ -7871,14 +7929,6 @@
       "category": "09 Bronze - Copper",
       "roster_fetched": true,
       "riders": [
-        {
-          "rider_id": 10193,
-          "name": "Heath Hill",
-          "url": "https://dirtracingseries.com/riders/profile/10193/",
-          "role": "Rider",
-          "zwift_id": 7925375,
-          "profile_fetched": true
-        },
         {
           "rider_id": 10186,
           "name": "Lee Dillon",
@@ -8003,14 +8053,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10162/",
           "role": "Rider",
           "zwift_id": 5870214,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10175,
-          "name": "X Y",
-          "url": "https://dirtracingseries.com/riders/profile/10175/",
-          "role": "Rider",
-          "zwift_id": 7911111,
           "profile_fetched": true
         },
         {
@@ -8275,7 +8317,7 @@
         },
         {
           "rider_id": 6625,
-          "name": "Joe Joe Dordoni",
+          "name": "Joe Dordoni",
           "url": "https://dirtracingseries.com/riders/profile/6625/",
           "role": "Rider",
           "zwift_id": 2932164,
@@ -8502,14 +8544,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9193,
-          "name": "Cameron Goins",
-          "url": "https://dirtracingseries.com/riders/profile/9193/",
-          "role": "Rider",
-          "zwift_id": 1439400,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3442,
           "name": "Brian Ditty",
           "url": "https://dirtracingseries.com/riders/profile/3442/",
@@ -8539,6 +8573,22 @@
           "url": "https://dirtracingseries.com/riders/profile/10367/",
           "role": "Rider",
           "zwift_id": 1125195,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 3544,
+          "name": "moto beats",
+          "url": "https://dirtracingseries.com/riders/profile/3544/",
+          "role": "Rider",
+          "zwift_id": 2643802,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 8583,
+          "name": "David Farr",
+          "url": "https://dirtracingseries.com/riders/profile/8583/",
+          "role": "Rider",
+          "zwift_id": 1153693,
           "profile_fetched": true
         }
       ]
@@ -8654,14 +8704,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 8533,
-          "name": "Christopher Lynch",
-          "url": "https://dirtracingseries.com/riders/profile/8533/",
-          "role": "Rider",
-          "zwift_id": 6104104,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3064,
           "name": "Eric Lorenz",
           "url": "https://dirtracingseries.com/riders/profile/3064/",
@@ -8683,14 +8725,6 @@
           "url": "https://dirtracingseries.com/riders/profile/1547/",
           "role": "Rider",
           "zwift_id": 2030298,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 3166,
-          "name": "Jon Meals",
-          "url": "https://dirtracingseries.com/riders/profile/3166/",
-          "role": "Captain",
-          "zwift_id": 12162,
           "profile_fetched": true
         }
       ]
@@ -8737,27 +8771,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 5523,
-          "name": "David David Hill",
-          "url": "https://dirtracingseries.com/riders/profile/5523/",
-          "role": "Rider",
-          "zwift_id": 964610,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2910,
           "name": "Jonathan Smith",
           "url": "https://dirtracingseries.com/riders/profile/2910/",
           "role": "Rider",
           "zwift_id": 319222,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6306,
-          "name": "Derrill Stepp",
-          "url": "https://dirtracingseries.com/riders/profile/6306/",
-          "role": "Rider",
-          "zwift_id": 759515,
           "profile_fetched": true
         },
         {
@@ -8801,65 +8819,6 @@
           "url": "https://dirtracingseries.com/riders/profile/9454/",
           "role": "Rider",
           "zwift_id": 1503487,
-          "profile_fetched": true
-        }
-      ]
-    },
-    {
-      "team_id": 1822,
-      "name": "TSE AQUILE",
-      "url": "https://dirtracingseries.com/riders/1822/",
-      "time_zone": "EMEA C",
-      "league": "Tortellini",
-      "category": "01 Diamond - Ruby",
-      "roster_fetched": true,
-      "riders": [
-        {
-          "rider_id": 10118,
-          "name": "Thomas Grill",
-          "url": "https://dirtracingseries.com/riders/profile/10118/",
-          "role": "Rider",
-          "zwift_id": 2133020,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10114,
-          "name": "\u632f\u5764 \u738b",
-          "url": "https://dirtracingseries.com/riders/profile/10114/",
-          "role": "Rider",
-          "zwift_id": 3486702,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8269,
-          "name": "Simone Samparisi",
-          "url": "https://dirtracingseries.com/riders/profile/8269/",
-          "role": "Rider",
-          "zwift_id": 677861,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10103,
-          "name": "Donald Copeland",
-          "url": "https://dirtracingseries.com/riders/profile/10103/",
-          "role": "Rider",
-          "zwift_id": 3420011,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10120,
-          "name": "Andrea De Mei",
-          "url": "https://dirtracingseries.com/riders/profile/10120/",
-          "role": "Rider",
-          "zwift_id": 2352057,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6211,
-          "name": "MARZIO vanoni",
-          "url": "https://dirtracingseries.com/riders/profile/6211/",
-          "role": "Rider",
-          "zwift_id": 706065,
           "profile_fetched": true
         }
       ]
@@ -8981,14 +8940,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 3501,
-          "name": "Gianni Politi",
-          "url": "https://dirtracingseries.com/riders/profile/3501/",
-          "role": "Rider",
-          "zwift_id": 1369921,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10284,
           "name": "NORA GANARIN",
           "url": "https://dirtracingseries.com/riders/profile/10284/",
@@ -9002,65 +8953,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10286/",
           "role": "Rider",
           "zwift_id": 2338907,
-          "profile_fetched": true
-        }
-      ]
-    },
-    {
-      "team_id": 1831,
-      "name": "TSE FALCHI",
-      "url": "https://dirtracingseries.com/riders/1831/",
-      "time_zone": "EMEA C",
-      "league": "Tortellini",
-      "category": "01 Diamond - Ruby",
-      "roster_fetched": true,
-      "riders": [
-        {
-          "rider_id": 10240,
-          "name": "Giuseppe Puglisi",
-          "url": "https://dirtracingseries.com/riders/profile/10240/",
-          "role": "Rider",
-          "zwift_id": 275497,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10106,
-          "name": "Alberto Goldoni",
-          "url": "https://dirtracingseries.com/riders/profile/10106/",
-          "role": "Rider",
-          "zwift_id": 1593779,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10241,
-          "name": "Simo Ronchini",
-          "url": "https://dirtracingseries.com/riders/profile/10241/",
-          "role": "Rider",
-          "zwift_id": 6019515,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 9796,
-          "name": "Aaron Gemmell",
-          "url": "https://dirtracingseries.com/riders/profile/9796/",
-          "role": "Rider",
-          "zwift_id": 3843789,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8259,
-          "name": "Colella Ivan",
-          "url": "https://dirtracingseries.com/riders/profile/8259/",
-          "role": "Rider",
-          "zwift_id": 1395252,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10136,
-          "name": "Angelo Del Sesto",
-          "url": "https://dirtracingseries.com/riders/profile/10136/",
-          "role": "Rider",
-          "zwift_id": 7237035,
           "profile_fetched": true
         }
       ]
@@ -9129,6 +9021,14 @@
           "role": "Rider",
           "zwift_id": 6001548,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 2329,
+          "name": "\u2026 mauro antonelli",
+          "url": "https://dirtracingseries.com/riders/profile/2329/",
+          "role": "Rider",
+          "zwift_id": 4870988,
+          "profile_fetched": true
         }
       ]
     },
@@ -9182,14 +9082,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 8263,
-          "name": "Roberto Cecconi",
-          "url": "https://dirtracingseries.com/riders/profile/8263/",
-          "role": "Rider",
-          "zwift_id": 6944697,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10299,
           "name": "LUIGI SALIMBENI",
           "url": "https://dirtracingseries.com/riders/profile/10299/",
@@ -9203,6 +9095,14 @@
           "url": "https://dirtracingseries.com/riders/profile/10032/",
           "role": "Rider",
           "zwift_id": 7126389,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 8263,
+          "name": "Roberto Cecconi",
+          "url": "https://dirtracingseries.com/riders/profile/8263/",
+          "role": "Rider",
+          "zwift_id": 6944697,
           "profile_fetched": true
         }
       ]
@@ -9383,14 +9283,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10102,
-          "name": "Marco Farina",
-          "url": "https://dirtracingseries.com/riders/profile/10102/",
-          "role": "Rider",
-          "zwift_id": 1605005,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3860,
           "name": "Fulvio Pedersini",
           "url": "https://dirtracingseries.com/riders/profile/3860/",
@@ -9407,11 +9299,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10316,
-          "name": "Gianpaolo Maida",
-          "url": "https://dirtracingseries.com/riders/profile/10316/",
+          "rider_id": 6237,
+          "name": "Marcello Biondo",
+          "url": "https://dirtracingseries.com/riders/profile/6237/",
           "role": "Rider",
-          "zwift_id": 2071245,
+          "zwift_id": 5562683,
           "profile_fetched": true
         }
       ]
@@ -9431,22 +9323,6 @@
           "url": "https://dirtracingseries.com/riders/profile/8312/",
           "role": "Rider",
           "zwift_id": 4669972,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6237,
-          "name": "Marcello Biondo",
-          "url": "https://dirtracingseries.com/riders/profile/6237/",
-          "role": "Rider",
-          "zwift_id": 5562683,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 2329,
-          "name": "\u2026 mauro antonelli",
-          "url": "https://dirtracingseries.com/riders/profile/2329/",
-          "role": "Rider",
-          "zwift_id": 4870988,
           "profile_fetched": true
         },
         {
@@ -9474,19 +9350,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 5321,
-          "name": "Luca DEGRE",
-          "url": "https://dirtracingseries.com/riders/profile/5321/",
-          "role": "Rider",
-          "zwift_id": 1787843,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5830,
           "name": "Vincent GILARDINI",
           "url": "https://dirtracingseries.com/riders/profile/5830/",
           "role": "Rider",
           "zwift_id": 439342,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10316,
+          "name": "Gianpaolo Maida",
+          "url": "https://dirtracingseries.com/riders/profile/10316/",
+          "role": "Rider",
+          "zwift_id": 2071245,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10102,
+          "name": "Marco Farina",
+          "url": "https://dirtracingseries.com/riders/profile/10102/",
+          "role": "Rider",
+          "zwift_id": 1605005,
           "profile_fetched": true
         }
       ]
@@ -9590,19 +9474,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4541,
-          "name": "Celine Griffin",
-          "url": "https://dirtracingseries.com/riders/profile/4541/",
-          "role": "Rider",
-          "zwift_id": 3039264,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 8002,
           "name": "Ole Thomsen",
           "url": "https://dirtracingseries.com/riders/profile/8002/",
           "role": "Rider",
           "zwift_id": 210504,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7368,
+          "name": "Julien Beijer",
+          "url": "https://dirtracingseries.com/riders/profile/7368/",
+          "role": "Rider",
+          "zwift_id": 40315,
           "profile_fetched": true
         }
       ]
@@ -9657,6 +9541,14 @@
           "profile_fetched": true
         },
         {
+          "rider_id": 3635,
+          "name": "Stephen Hoare",
+          "url": "https://dirtracingseries.com/riders/profile/3635/",
+          "role": "Rider",
+          "zwift_id": 418055,
+          "profile_fetched": true
+        },
+        {
           "rider_id": 6605,
           "name": "Ian Graham",
           "url": "https://dirtracingseries.com/riders/profile/6605/",
@@ -9708,14 +9600,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10047,
-          "name": "Sverre Eschweiler",
-          "url": "https://dirtracingseries.com/riders/profile/10047/",
-          "role": "Rider",
-          "zwift_id": 489900,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10094,
           "name": "Sjors H",
           "url": "https://dirtracingseries.com/riders/profile/10094/",
@@ -9751,22 +9635,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 5717,
-          "name": "Richard Veenman",
-          "url": "https://dirtracingseries.com/riders/profile/5717/",
-          "role": "Captain",
-          "zwift_id": 2930317,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10127,
-          "name": "Calvin Vriends",
-          "url": "https://dirtracingseries.com/riders/profile/10127/",
-          "role": "Rider",
-          "zwift_id": 421560,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5892,
           "name": "Daniel Tellekamp",
           "url": "https://dirtracingseries.com/riders/profile/5892/",
@@ -9791,14 +9659,6 @@
           "url": "https://dirtracingseries.com/riders/profile/5428/",
           "role": "Rider",
           "zwift_id": 150437,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 1555,
-          "name": "Ralph Kolmschate",
-          "url": "https://dirtracingseries.com/riders/profile/1555/",
-          "role": "Rider",
-          "zwift_id": 1680312,
           "profile_fetched": true
         },
         {
@@ -9899,16 +9759,8 @@
           "rider_id": 7866,
           "name": "Tim Williams",
           "url": "https://dirtracingseries.com/riders/profile/7866/",
-          "role": "Rider",
+          "role": "Captain",
           "zwift_id": 327660,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8542,
-          "name": "Ben Copestake",
-          "url": "https://dirtracingseries.com/riders/profile/8542/",
-          "role": "Rider",
-          "zwift_id": 7799511,
           "profile_fetched": true
         },
         {
@@ -9957,6 +9809,14 @@
           "url": "https://dirtracingseries.com/riders/profile/6673/",
           "role": "Rider",
           "zwift_id": 5277640,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 5929,
+          "name": "Neil Blackburn",
+          "url": "https://dirtracingseries.com/riders/profile/5929/",
+          "role": "Rider",
+          "zwift_id": 4798334,
           "profile_fetched": true
         }
       ]
@@ -10014,35 +9874,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9555,
-          "name": "Yassine Sissi",
-          "url": "https://dirtracingseries.com/riders/profile/9555/",
-          "role": "Rider",
-          "zwift_id": 3044689,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 3630,
           "name": "Rob Robert McEwan",
           "url": "https://dirtracingseries.com/riders/profile/3630/",
           "role": "Rider",
           "zwift_id": 619770,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 3146,
-          "name": "Daniel Kent",
-          "url": "https://dirtracingseries.com/riders/profile/3146/",
-          "role": "Captain",
-          "zwift_id": 5119381,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6977,
-          "name": "Mark Hayes",
-          "url": "https://dirtracingseries.com/riders/profile/6977/",
-          "role": "Rider",
-          "zwift_id": 1511742,
           "profile_fetched": true
         },
         {
@@ -10059,6 +9895,30 @@
           "url": "https://dirtracingseries.com/riders/profile/6971/",
           "role": "Captain",
           "zwift_id": 478958,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7470,
+          "name": "Glenn Kempton",
+          "url": "https://dirtracingseries.com/riders/profile/7470/",
+          "role": "Rider",
+          "zwift_id": 725699,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6633,
+          "name": "Jorge Navarro Pizarro",
+          "url": "https://dirtracingseries.com/riders/profile/6633/",
+          "role": "Rider",
+          "zwift_id": 5023963,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6993,
+          "name": "Aled Jones",
+          "url": "https://dirtracingseries.com/riders/profile/6993/",
+          "role": "Rider",
+          "zwift_id": 5893609,
           "profile_fetched": true
         }
       ]
@@ -10172,14 +10032,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 6982,
-          "name": "Matthew Gleeson",
-          "url": "https://dirtracingseries.com/riders/profile/6982/",
-          "role": "Rider",
-          "zwift_id": 7250950,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7013,
           "name": "M Chip",
           "url": "https://dirtracingseries.com/riders/profile/7013/",
@@ -10201,6 +10053,14 @@
           "url": "https://dirtracingseries.com/riders/profile/10392/",
           "role": "Rider",
           "zwift_id": 7557927,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6992,
+          "name": "Gus Pettey",
+          "url": "https://dirtracingseries.com/riders/profile/6992/",
+          "role": "Rider",
+          "zwift_id": 3138161,
           "profile_fetched": true
         }
       ]
@@ -10285,7 +10145,7 @@
           "rider_id": 6995,
           "name": "Simon Baker",
           "url": "https://dirtracingseries.com/riders/profile/6995/",
-          "role": "Rider",
+          "role": "Captain",
           "zwift_id": 9152,
           "profile_fetched": true
         },
@@ -10298,19 +10158,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10246,
-          "name": "Fatih Eroglu",
-          "url": "https://dirtracingseries.com/riders/profile/10246/",
-          "role": "Rider",
-          "zwift_id": 8317973,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10264,
           "name": "Alex Stiene",
           "url": "https://dirtracingseries.com/riders/profile/10264/",
           "role": "Rider",
           "zwift_id": 8149174,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10429,
+          "name": "Stuart Williams",
+          "url": "https://dirtracingseries.com/riders/profile/10429/",
+          "role": "Rider",
+          "zwift_id": 3789457,
           "profile_fetched": true
         }
       ]
@@ -10325,27 +10185,11 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 8704,
-          "name": "Alex Nau",
-          "url": "https://dirtracingseries.com/riders/profile/8704/",
-          "role": "Rider",
-          "zwift_id": 877940,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 6987,
           "name": "Liam McKeever",
           "url": "https://dirtracingseries.com/riders/profile/6987/",
           "role": "Rider",
           "zwift_id": 6627918,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6992,
-          "name": "Gus Pettey",
-          "url": "https://dirtracingseries.com/riders/profile/6992/",
-          "role": "Rider",
-          "zwift_id": 3138161,
           "profile_fetched": true
         },
         {
@@ -10376,7 +10220,7 @@
           "rider_id": 10261,
           "name": "Edouard Pichonnier",
           "url": "https://dirtracingseries.com/riders/profile/10261/",
-          "role": "Rider",
+          "role": "Captain",
           "zwift_id": 4839137,
           "profile_fetched": true
         },
@@ -10386,6 +10230,22 @@
           "url": "https://dirtracingseries.com/riders/profile/10269/",
           "role": "Rider",
           "zwift_id": 3843791,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 8704,
+          "name": "Alex Nau",
+          "url": "https://dirtracingseries.com/riders/profile/8704/",
+          "role": "Rider",
+          "zwift_id": 877940,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6973,
+          "name": "Dylan McHugh",
+          "url": "https://dirtracingseries.com/riders/profile/6973/",
+          "role": "Rider",
+          "zwift_id": 4005174,
           "profile_fetched": true
         }
       ]
@@ -10685,49 +10545,6 @@
       "team_id": 851,
       "name": "Terminal VELOSity",
       "url": "https://dirtracingseries.com/riders/851/",
-      "time_zone": "EMEA C",
-      "league": "Tortellini",
-      "category": "05 Amethyst",
-      "roster_fetched": true,
-      "riders": [
-        {
-          "rider_id": 7718,
-          "name": "Vincent Van Gestel",
-          "url": "https://dirtracingseries.com/riders/profile/7718/",
-          "role": "Rider",
-          "zwift_id": 305841,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7854,
-          "name": "ED Van Malle",
-          "url": "https://dirtracingseries.com/riders/profile/7854/",
-          "role": "Rider",
-          "zwift_id": 5561550,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 8164,
-          "name": "Kent Rune Klungerbo",
-          "url": "https://dirtracingseries.com/riders/profile/8164/",
-          "role": "Rider",
-          "zwift_id": 3237021,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7216,
-          "name": "Alex Allison",
-          "url": "https://dirtracingseries.com/riders/profile/7216/",
-          "role": "Rider",
-          "zwift_id": 5491469,
-          "profile_fetched": true
-        }
-      ]
-    },
-    {
-      "team_id": 851,
-      "name": "Terminal VELOSity",
-      "url": "https://dirtracingseries.com/riders/851/",
       "time_zone": "EMEA W",
       "league": "Rotini",
       "category": "05 Amethyst",
@@ -11007,14 +10824,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 5403,
-          "name": "Tony Cass",
-          "url": "https://dirtracingseries.com/riders/profile/5403/",
-          "role": "Rider",
-          "zwift_id": 871351,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2853,
           "name": "Anthony Wooldridge",
           "url": "https://dirtracingseries.com/riders/profile/2853/",
@@ -11023,11 +10832,27 @@
           "profile_fetched": true
         },
         {
+          "rider_id": 5403,
+          "name": "Tony Cass",
+          "url": "https://dirtracingseries.com/riders/profile/5403/",
+          "role": "Rider",
+          "zwift_id": 871351,
+          "profile_fetched": true
+        },
+        {
           "rider_id": 235,
           "name": "Mr. Pink",
           "url": "https://dirtracingseries.com/riders/profile/235/",
           "role": "Captain",
           "zwift_id": 1503740,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10298,
+          "name": "Michael Thompson",
+          "url": "https://dirtracingseries.com/riders/profile/10298/",
+          "role": "Rider",
+          "zwift_id": 875074,
           "profile_fetched": true
         }
       ]
@@ -11219,14 +11044,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9701,
-          "name": "Emmanuel CROS",
-          "url": "https://dirtracingseries.com/riders/profile/9701/",
-          "role": "Rider",
-          "zwift_id": 2100915,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 5494,
           "name": "Thomas Pape-Stock",
           "url": "https://dirtracingseries.com/riders/profile/5494/",
@@ -11243,19 +11060,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 904,
-          "name": "Nick Plummer",
-          "url": "https://dirtracingseries.com/riders/profile/904/",
-          "role": "Rider",
-          "zwift_id": 1487408,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 2872,
           "name": "Damon de Boor",
           "url": "https://dirtracingseries.com/riders/profile/2872/",
           "role": "Rider",
           "zwift_id": 676392,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4431,
+          "name": "Corina Tuschl",
+          "url": "https://dirtracingseries.com/riders/profile/4431/",
+          "role": "Rider",
+          "zwift_id": 3965686,
           "profile_fetched": true
         }
       ]
@@ -11324,6 +11141,14 @@
           "role": "Rider",
           "zwift_id": 2170939,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 10402,
+          "name": "Simon Myers",
+          "url": "https://dirtracingseries.com/riders/profile/10402/",
+          "role": "Rider",
+          "zwift_id": 4829687,
+          "profile_fetched": true
         }
       ]
     },
@@ -11342,14 +11167,6 @@
           "url": "https://dirtracingseries.com/riders/profile/9858/",
           "role": "Rider",
           "zwift_id": 1863992,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 9845,
-          "name": "Ivan Fernandez Perez",
-          "url": "https://dirtracingseries.com/riders/profile/9845/",
-          "role": "Rider",
-          "zwift_id": 7593288,
           "profile_fetched": true
         },
         {
@@ -11377,11 +11194,27 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 10322,
-          "name": "Alberto Gil",
-          "url": "https://dirtracingseries.com/riders/profile/10322/",
+          "rider_id": 9990,
+          "name": "Volker VILLEPONTOUX",
+          "url": "https://dirtracingseries.com/riders/profile/9990/",
           "role": "Rider",
-          "zwift_id": 8690191,
+          "zwift_id": 548693,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10197,
+          "name": "Enric Mar\u00ed Moreno",
+          "url": "https://dirtracingseries.com/riders/profile/10197/",
+          "role": "Rider",
+          "zwift_id": 7424090,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10185,
+          "name": "Jep Doblado",
+          "url": "https://dirtracingseries.com/riders/profile/10185/",
+          "role": "Rider",
+          "zwift_id": 8626715,
           "profile_fetched": true
         }
       ]
@@ -11465,14 +11298,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4723,
-          "name": "Matej Mercina",
-          "url": "https://dirtracingseries.com/riders/profile/4723/",
-          "role": "Rider",
-          "zwift_id": 410906,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7862,
           "name": "Toma\u017e Vampl",
           "url": "https://dirtracingseries.com/riders/profile/7862/",
@@ -11497,19 +11322,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 4724,
-          "name": "Leon Kogovsek (VSlo4E) DanD",
-          "url": "https://dirtracingseries.com/riders/profile/4724/",
-          "role": "Rider",
-          "zwift_id": 5294189,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 10347,
           "name": "Darinko Stich",
           "url": "https://dirtracingseries.com/riders/profile/10347/",
           "role": "Rider",
           "zwift_id": 1491394,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10423,
+          "name": "Rok Tom\u0161i\u010d",
+          "url": "https://dirtracingseries.com/riders/profile/10423/",
+          "role": "Rider",
+          "zwift_id": 5995065,
           "profile_fetched": true
         }
       ]
@@ -11529,22 +11354,6 @@
           "url": "https://dirtracingseries.com/riders/profile/4739/",
           "role": "Rider",
           "zwift_id": 3364054,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 4525,
-          "name": "Andrej Oresek",
-          "url": "https://dirtracingseries.com/riders/profile/4525/",
-          "role": "Rider",
-          "zwift_id": 2325321,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 4490,
-          "name": "Miha Novak",
-          "url": "https://dirtracingseries.com/riders/profile/4490/",
-          "role": "Rider",
-          "zwift_id": 4503772,
           "profile_fetched": true
         },
         {
@@ -11577,6 +11386,22 @@
           "url": "https://dirtracingseries.com/riders/profile/10379/",
           "role": "Rider",
           "zwift_id": 1060843,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 4330,
+          "name": "Luca Dura",
+          "url": "https://dirtracingseries.com/riders/profile/4330/",
+          "role": "Rider",
+          "zwift_id": 2927402,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10422,
+          "name": "Robert Krajnc",
+          "url": "https://dirtracingseries.com/riders/profile/10422/",
+          "role": "Rider",
+          "zwift_id": 1658499,
           "profile_fetched": true
         }
       ]
@@ -11937,14 +11762,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 6825,
-          "name": "Stuart Moir",
-          "url": "https://dirtracingseries.com/riders/profile/6825/",
-          "role": "Rider",
-          "zwift_id": 1208163,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7598,
           "name": "\u00d8ystein L\u00f8vholt",
           "url": "https://dirtracingseries.com/riders/profile/7598/",
@@ -12088,14 +11905,6 @@
           "role": "Rider",
           "zwift_id": 3756629,
           "profile_fetched": true
-        },
-        {
-          "rider_id": 8236,
-          "name": "Clyde Camagay",
-          "url": "https://dirtracingseries.com/riders/profile/8236/",
-          "role": "Rider",
-          "zwift_id": 63020,
-          "profile_fetched": true
         }
       ]
     },
@@ -12149,14 +11958,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7168,
-          "name": "Christian Stuhlmann",
-          "url": "https://dirtracingseries.com/riders/profile/7168/",
-          "role": "Rider",
-          "zwift_id": 6898733,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 9755,
           "name": "Louis Kr\u00f6ger",
           "url": "https://dirtracingseries.com/riders/profile/9755/",
@@ -12170,6 +11971,14 @@
           "url": "https://dirtracingseries.com/riders/profile/1649/",
           "role": "Rider",
           "zwift_id": 1403309,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10425,
+          "name": "Timo Heesen",
+          "url": "https://dirtracingseries.com/riders/profile/10425/",
+          "role": "Rider",
+          "zwift_id": 4366901,
           "profile_fetched": true
         }
       ]
@@ -12237,6 +12046,14 @@
           "url": "https://dirtracingseries.com/riders/profile/7185/",
           "role": "Rider",
           "zwift_id": 1370006,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10412,
+          "name": "Marco Felser",
+          "url": "https://dirtracingseries.com/riders/profile/10412/",
+          "role": "Rider",
+          "zwift_id": 2445429,
           "profile_fetched": true
         }
       ]
@@ -12503,14 +12320,6 @@
       "roster_fetched": true,
       "riders": [
         {
-          "rider_id": 482,
-          "name": "Andrew Fish",
-          "url": "https://dirtracingseries.com/riders/profile/482/",
-          "role": "Rider",
-          "zwift_id": 1981206,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7413,
           "name": "Michael Simpson",
           "url": "https://dirtracingseries.com/riders/profile/7413/",
@@ -12674,6 +12483,14 @@
           "url": "https://dirtracingseries.com/riders/profile/2288/",
           "role": "Rider",
           "zwift_id": 2620653,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 3289,
+          "name": "Paul Hornby",
+          "url": "https://dirtracingseries.com/riders/profile/3289/",
+          "role": "Captain",
+          "zwift_id": 66046,
           "profile_fetched": true
         }
       ]
@@ -12860,6 +12677,22 @@
           "role": "Rider",
           "zwift_id": 5730868,
           "profile_fetched": true
+        },
+        {
+          "rider_id": 2184,
+          "name": "Brent Huser",
+          "url": "https://dirtracingseries.com/riders/profile/2184/",
+          "role": "Rider",
+          "zwift_id": 480698,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 6403,
+          "name": "Barry Beck",
+          "url": "https://dirtracingseries.com/riders/profile/6403/",
+          "role": "Rider",
+          "zwift_id": 5490373,
+          "profile_fetched": true
         }
       ]
     },
@@ -12929,6 +12762,14 @@
           "url": "https://dirtracingseries.com/riders/profile/7742/",
           "role": "Rider",
           "zwift_id": 928720,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 5723,
+          "name": "Peter Zwifter",
+          "url": "https://dirtracingseries.com/riders/profile/5723/",
+          "role": "Captain",
+          "zwift_id": 7136615,
           "profile_fetched": true
         }
       ]
@@ -13018,11 +12859,11 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 6607,
-          "name": "Stephen Russell",
-          "url": "https://dirtracingseries.com/riders/profile/6607/",
+          "rider_id": 6011,
+          "name": "Anderson Depee",
+          "url": "https://dirtracingseries.com/riders/profile/6011/",
           "role": "Rider",
-          "zwift_id": 3818228,
+          "zwift_id": 6391156,
           "profile_fetched": true
         }
       ]
@@ -13050,14 +12891,6 @@
           "url": "https://dirtracingseries.com/riders/profile/6839/",
           "role": "Rider",
           "zwift_id": 5569057,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 7191,
-          "name": "Aaron Vrbenec",
-          "url": "https://dirtracingseries.com/riders/profile/7191/",
-          "role": "Rider",
-          "zwift_id": 7190116,
           "profile_fetched": true
         },
         {
@@ -13090,6 +12923,22 @@
           "url": "https://dirtracingseries.com/riders/profile/6939/",
           "role": "Rider",
           "zwift_id": 102945,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 7277,
+          "name": "Lori Pridham",
+          "url": "https://dirtracingseries.com/riders/profile/7277/",
+          "role": "Rider",
+          "zwift_id": 207797,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10428,
+          "name": "Mark Goveia",
+          "url": "https://dirtracingseries.com/riders/profile/10428/",
+          "role": "Rider",
+          "zwift_id": 276319,
           "profile_fetched": true
         }
       ]
@@ -13133,14 +12982,6 @@
           "url": "https://dirtracingseries.com/riders/profile/9873/",
           "role": "Rider",
           "zwift_id": 473087,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 2184,
-          "name": "Brent Huser",
-          "url": "https://dirtracingseries.com/riders/profile/2184/",
-          "role": "Rider",
-          "zwift_id": 480698,
           "profile_fetched": true
         },
         {
@@ -13280,22 +13121,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 7281,
-          "name": "Bryan LeMire",
-          "url": "https://dirtracingseries.com/riders/profile/7281/",
-          "role": "Rider",
-          "zwift_id": 1587638,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 10317,
-          "name": "Mathias Haslund",
-          "url": "https://dirtracingseries.com/riders/profile/10317/",
-          "role": "Rider",
-          "zwift_id": 404168,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7480,
           "name": "Scott Yarosh",
           "url": "https://dirtracingseries.com/riders/profile/7480/",
@@ -13331,14 +13156,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 5723,
-          "name": "Peter Zwifter",
-          "url": "https://dirtracingseries.com/riders/profile/5723/",
-          "role": "Captain",
-          "zwift_id": 7136615,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7111,
           "name": "Catharina Stettin",
           "url": "https://dirtracingseries.com/riders/profile/7111/",
@@ -13352,14 +13169,6 @@
           "url": "https://dirtracingseries.com/riders/profile/10005/",
           "role": "Rider",
           "zwift_id": 271736,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 9891,
-          "name": "Dominic Jones",
-          "url": "https://dirtracingseries.com/riders/profile/9891/",
-          "role": "Rider",
-          "zwift_id": 6587399,
           "profile_fetched": true
         },
         {
@@ -13521,14 +13330,6 @@
           "url": "https://dirtracingseries.com/riders/profile/7091/",
           "role": "Rider",
           "zwift_id": 34042,
-          "profile_fetched": true
-        },
-        {
-          "rider_id": 6011,
-          "name": "Anderson Depee",
-          "url": "https://dirtracingseries.com/riders/profile/6011/",
-          "role": "Rider",
-          "zwift_id": 6391156,
           "profile_fetched": true
         },
         {
@@ -13722,14 +13523,6 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9710,
-          "name": "Katrin Junkers",
-          "url": "https://dirtracingseries.com/riders/profile/9710/",
-          "role": "Rider",
-          "zwift_id": 3122763,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7498,
           "name": "Steven heiroth",
           "url": "https://dirtracingseries.com/riders/profile/7498/",
@@ -13746,19 +13539,19 @@
           "profile_fetched": true
         },
         {
-          "rider_id": 9110,
-          "name": "Thomas St\u00e4hli",
-          "url": "https://dirtracingseries.com/riders/profile/9110/",
-          "role": "Rider",
-          "zwift_id": 1618334,
-          "profile_fetched": true
-        },
-        {
           "rider_id": 7476,
           "name": "Chris Kaltschmidt",
           "url": "https://dirtracingseries.com/riders/profile/7476/",
           "role": "Rider",
           "zwift_id": 3758737,
+          "profile_fetched": true
+        },
+        {
+          "rider_id": 10414,
+          "name": "Josef Bede\u010d",
+          "url": "https://dirtracingseries.com/riders/profile/10414/",
+          "role": "Rider",
+          "zwift_id": 7559875,
           "profile_fetched": true
         }
       ]

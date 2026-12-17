@@ -1,0 +1,12 @@
+{
+	"mcpServers": {
+		"drs": {
+			"type": "http",
+			"url": "https://dirtracingseries.com/mcp/",
+			"headers": {
+				"Authorization": "Bearer ${DRS_MCP_TOKEN}"
+			},
+			"tools": ["*"]
+		}
+	}
+}

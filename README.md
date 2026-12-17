@@ -164,8 +164,9 @@ unchanged.
 - Stats tables omit Category (the category filter remains available), fit without horizontal scrolling, and stack labeled values on small screens
 - Snapshots and CSV preserve source numbers without rounding, clipping, or deriving W/kg from watts; absent values remain missing
 
-Team and rider pages require a DIRT account. Install the optional collector
-dependencies, then sign in directly in the browser opened by the collector:
+The standalone roster collector below uses the DIRT browser login. Install the
+optional collector dependencies, then sign in directly in the browser opened
+by the collector:
 
 ```powershell
 python -m pip install -r requirements-scraping.txt
@@ -183,6 +184,23 @@ or repository. Long runs reload the browser after each 100-page batch to release
 browser resources. `--browser-relay` supports collection from an already authenticated
 DIRT browser via the module's `BROWSER_WORKER` and a temporary localhost relay;
 only parsed roster data is saved.
+
+To regenerate both deployable Series 14 snapshots, run:
+
+```powershell
+python tools/regenerate_dirt_s14.py
+```
+
+The roster is collected through DRS MCP using `DRS_MCP_TOKEN` from the process
+environment; set it to the raw token, without a `Bearer ` prefix. MCP reads the
+current-series team index and fetches each team roster. MCP requests are
+sequential and paced at 2 seconds by default (`--request-interval`), with
+rate-limit backoff and retries. The script then opens
+the ZwiftRacing browser for the stats collection; sign in there when prompted.
+Work is staged in `race_data/dirt_s14_regeneration/`, and the deployable
+snapshots are replaced only after both collections complete and their Zwift
+IDs match. Rerun the same command after an interruption to resume from the
+staged checkpoints.
 
 Collect the ZwiftRacing metrics separately, signing in directly in the opened
 browser. Each unique Zwift ID is requested once, regardless of team assignments:
