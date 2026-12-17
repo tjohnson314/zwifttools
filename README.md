@@ -6,6 +6,9 @@ A web app for analyzing Zwift rides. Includes **Bike Comparison**, **Race Replay
 
 🌐 https://zwifttools.azurewebsites.net
 
+The site serves a permissive `/robots.txt`. Both `/apple-touch-icon.png` and
+`/apple-touch-icon-precomposed.png` serve the same Apple touch icon.
+
 ## Features
 
 ### Personal activity export

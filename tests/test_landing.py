@@ -3,6 +3,25 @@ import pytest
 import app as app_module
 
 
+def test_root_robots_txt_preserves_crawler_access():
+    response = app_module.app.test_client().get("/robots.txt")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    assert response.get_data(as_text=True).splitlines() == ["User-agent: *", "Disallow:"]
+
+
+@pytest.mark.parametrize("path", ["/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"])
+def test_root_apple_touch_icons_serve_existing_png(path):
+    client = app_module.app.test_client()
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert response.mimetype == "image/png"
+    assert response.data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert response.data == client.get("/static/img/apple-touch-icon.png").data
+
+
 @pytest.mark.parametrize("query", ["", "?tab=tools", "?tab=unknown"])
 def test_landing_shows_current_tools_by_default(query, monkeypatch):
     monkeypatch.setattr(app_module, "_surface_map_dev_available", lambda: False)

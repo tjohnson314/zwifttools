@@ -285,6 +285,17 @@ def favicon():
     )
 
 
+@app.route('/robots.txt')
+def robots_txt():
+    return app.send_static_file('robots.txt')
+
+
+@app.route('/apple-touch-icon.png')
+@app.route('/apple-touch-icon-precomposed.png')
+def apple_touch_icon():
+    return app.send_static_file('img/apple-touch-icon.png')
+
+
 @app.route('/bike-comparison')
 def bike_comparison():
     """Bike comparison tool."""
