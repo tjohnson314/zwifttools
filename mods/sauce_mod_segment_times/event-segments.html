@@ -1,24 +1,26 @@
 <!DOCTYPE html>
-<html class="transparent-bg" tabindex="0">
+<html class="transparent-bg" tabindex="0" data-settings-key="event-segment-times-v1">
     <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
         <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';"/>
-        <title>DIRT Stages 5 &amp; 6 - Sauce for Zwift</title>
+        <title>Event Segment Times - Sauce for Zwift</title>
         <script src="/pages/src/preloads.js"></script>
         <link rel="stylesheet" href="/pages/css/common.css"/>
-        <link rel="stylesheet" href="dirt-stages.css"/>
+        <link rel="stylesheet" href="event-segments.css"/>
         <script type="module">
-            import {main} from './dirt-window.mjs';
+            import {main} from './event-window.mjs';
             main();
         </script>
     </head>
     <body>
         <div id="titlebar" class="always-visible">
             <header>
-                <div class="title">DIRT Stages 5 &amp; 6</div>
+                <div class="title">Event Segment Times</div>
                 <div class="filler"></div>
                 <div class="buttons">
+                    <a class="button open-settings" href="event-settings.html?width=520&amp;height=620&amp;child-window"
+                       title="Configure event scoring" target="event-segment-settings"><ms>settings</ms></a>
                     <div title="Minimize" class="button minimize electron-only"><ms>minimize</ms></div>
                     <div title="Close" class="button close electron-only"><ms>close</ms></div>
                 </div>
@@ -27,7 +29,7 @@
         <main id="content">
             <section id="upcoming" aria-live="polite">
                 <div id="next-segment">Next scored segment</div>
-                <div id="countdown">Waiting for stage event...</div>
+                <div id="countdown">Waiting for event route...</div>
             </section>
             <div class="controls">
                 <label for="segment">Segment scores</label>
@@ -41,9 +43,8 @@
                     <tbody id="results"></tbody>
                 </table>
             </div>
-            <div id="status" role="status"></div>
-            <div id="roster-status" class="notice" role="status"></div>
-            <div class="notice">Estimates, not official results. Nearby riders only. Distances include lead-in.</div>
+            <div id="status" role="status" hidden></div>
+            <div id="roster-status" class="notice" role="status" hidden></div>
         </main>
     </body>
 </html>

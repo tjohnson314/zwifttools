@@ -94,3 +94,37 @@ th:last-child, td:last-child {
 #status.error {
     color: #ff8585;
 }
+
+.settings-page #content {
+    display: block;
+    overflow-y: auto;
+}
+
+.settings-page #event-name {
+    font-size: 1em;
+}
+
+.settings-page p {
+    font-size: 0.8em;
+}
+
+#crossings label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.5em 0;
+    border-bottom: 1px solid #ffffff22;
+}
+
+#crossings select {
+    width: 7em;
+    flex-shrink: 0;
+}
+
+#crossings .crossing-distance {
+    display: block;
+    color: #ccc;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+}

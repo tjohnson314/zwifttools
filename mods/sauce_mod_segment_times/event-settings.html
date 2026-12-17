@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html class="settings-page" tabindex="0" data-settings-key="event-segment-times-v1">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';"/>
+        <title>Event Segment Scoring - Sauce for Zwift</title>
+        <script src="/pages/src/preloads.js"></script>
+        <link rel="stylesheet" href="/pages/css/common.css"/>
+        <link rel="stylesheet" href="event-segments.css"/>
+        <script type="module">
+            import {settingsMain} from './event-settings.mjs';
+            settingsMain();
+        </script>
+    </head>
+    <body>
+        <div id="titlebar">
+            <header>
+                <div class="title">Event Segment Scoring</div>
+                <div class="filler"></div>
+                <div class="buttons">
+                    <div title="Close" class="button close electron-only"><ms>close</ms></div>
+                </div>
+            </header>
+        </div>
+        <div id="content">
+            <h2 id="event-name">Waiting for an event</h2>
+            <p id="notice"></p>
+            <div id="crossings"></div>
+            <p>FTS measures time through the segment. FAL measures elapsed race time at its finish.
+                Neither excludes the crossing from scoring.</p>
+        </div>
+    </body>
+</html>

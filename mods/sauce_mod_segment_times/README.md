@@ -1,80 +1,103 @@
 # Segment Times
 
-A Sauce for Zwift overlay that appends the rider, segment and estimated time
-when a nearby rider completes a segment.
+This mod provides two independent Sauce for Zwift windows:
 
-Copy this folder into Sauce's mods folder (shown in Settings > Mods), restart
-Sauce, enable the mod and add a **Segment Times** window. The list starts empty
-when the window opens and remains until it is closed.
+- **Segment Times**: the original list of nearby riders' estimated segment finishes.
+- **Event Segment Times**: configurable event scoring, countdown and rankings.
+  This replaces the DIRT Stages 5 & 6 window, retaining its window ID for upgrades.
 
-The mod uses Sauce's course segment catalog and interpolates each rider's
-`worldTime` between road-position updates at the start and finish. Times are
-estimates, not official Zwift results. Only the local rider and riders visible
-to Sauce can be tracked; the window must receive both crossings, and gaps over
-15 seconds discard an unfinished attempt. Opening the window partway through a
-segment will not produce a result for that traversal. Non-loop attempts are
-also discarded when the rider changes roads or reverses direction.
+Copy this folder into Sauce's mods folder (Settings > Mods), restart Sauce,
+enable the mod and add the desired window.
 
-For loop segments the same line starts and finishes the clock. A result requires
-the rider's distance to advance by at least 80% and at most 200% of Sauce's
-declared loop length, so incomplete loops and missing distances are skipped.
-Segments unavailable in Sauce's catalog cannot be shown.
+## Event Segment Times
 
-## DIRT Stages 5 & 6 (16 December 2026)
+1. Join an event pen with this window open. The race need not have started.
+2. The window retrieves the event route, segment catalog, road geometry and lap
+   information from Sauce. No route geometry is bundled.
+3. Open the **Settings** gear to launch a separate child window, leaving the
+   overlay running. Choose **FTS**, **FAL**, or **Neither** for each individual
+   crossing. Lead-ins, repeated passages and laps are separate choices.
+   All crossings initially use Neither; there are no hardcoded DIRT scoring rules.
+4. Choose a scored crossing in the main dropdown to view **Name / Team / Time**.
 
-The same mod also provides a **DIRT Stages 5 & 6** window; the original
-**Segment Times** window is unchanged. Replace the entire installed mod folder,
-restart Sauce, and add the DIRT window.
+Choices are saved in Sauce settings for the specific event subgroup/pen and route.
+Another event on the same route starts unconfigured. Reopening the window or using
+Refresh preserves those choices. Settings update the overlay immediately.
+Routine event/roster status and the estimates notice are omitted from the overlay
+footer to leave more room for rankings. Event and roster errors still appear
+when action is needed.
 
-The current event's route automatically selects Twilight Crit or Island Hopper.
-Stage detection works while waiting in the pen; the race does not need to have
-started. If Sauce cannot supply the event metadata, use **Refresh** to retry.
-The top countdown follows your own race distance, independent of the table
-selection. FTS counts down to the sprint start, then its finish while inside the
-sprint; FAL counts down to the scoring line. The dropdown contains:
+Every crossing in Settings shows its **start-to-finish range**, such as
+**3.70 km - 4.00 km**, including crossings set to Neither, to help match repeated
+passages to a roadbook. These are fixed route distances including the lead-in,
+not distance remaining from your current position. Pen/roadbook starting offsets
+may differ. Missing endpoints show **Start unavailable** or **Finish unavailable**
+rather than an invented distance.
 
-| Stage | Segment / crossing | Timing |
-|---|---|---|
-| 5 | Castle Park Sprint, lead-in | FTS |
-| 5 | Castle Park Sprint, lap 1 | FAL |
-| 5 | Castle Park Sprint, lap 2 | FTS |
-| 6 | Boardwalk Sprint, first crossing | FTS |
-| 6 | Shisa Sprint, first crossing (reverse) | FAL |
-| 6 | Tidepool Sprint, second crossing (reverse) | FTS |
+### Distance and timing
 
-These are the scoring opportunities in the [stage 5 roadbook](https://dirtracingseries.com/roadbook/stage5/)
-and [stage 6 roadbook](https://dirtracingseries.com/roadbook/stage6/). The first
-Tidepool crossing and final Castle Park crossing are not scored.
+The top countdown follows your own road position, independently of the selected
+table. Both FTS and FAL count down to the **segment start**, then explicitly show
+**In segment | ... m to finish banner**. Unscored crossings are skipped.
+For overlapping segments, the nearest upcoming start or active finish is shown,
+so a long loop does not hide a nearer sprint.
 
-Each table has **Name, Team, Time** columns and is re-sorted by increasing time
-after every result, including late-arriving faster FTS times. FTS is elapsed
-time between the sprint boundaries. FAL uses the rider's game-reported elapsed
-clock (`state.time`, seconds, reset at event start), interpolated at the scoring
-line; for the iTT this is each rider's own clock, not wall-clock crossing order.
-Missing clocks show **Clock unavailable** after the timed riders rather than
-inventing a time. FAL needs only an observed finish crossing; FTS needs both
-start and finish. Gaps over 15 seconds, road/direction changes, and clock or
-distance resets discard unfinished attempts.
+Distances use road ID, direction and normalized `roadTime` on Sauce's road curves;
+`routeCheckpointIndex` distinguishes passages and `laps` distinguishes circuits.
+Targets are located on those same curves, independent of pen distance offsets.
+Lateral steering position, session distance and `eventDistance` are not used.
+Missing or ambiguous position data shows **Distance unavailable**, not a guess.
+Positions on alternate pen roads absent from Sauce's route remain unavailable
+until the rider reaches a mapped road.
 
-Teams are matched by Zwift ID, not rider name, against a bundled lookup generated
-from the repository's `dirt_s14_roster.json`. Unmatched IDs show **Not in roster**;
-multiple roster assignments show all team names separated by `/`, rather than
-guessing one. After refreshing the source roster, rebuild the bundled lookup:
+Some routes join a segment after its start. These crossings are marked
+**FTS start unavailable** in Settings: their FAL finish remains usable, but no
+FTS time is invented. Their countdown explicitly targets the finish banner.
+
+FTS interpolates `worldTime` at the segment's start and finish. FAL interpolates
+each rider's elapsed race clock (`state.time`, seconds) at the finish, not
+wall-clock crossing order. Loop segments use consecutive crossings of their line.
+The table continuously sorts by increasing time, including late fast FTS riders.
+Missing FAL clocks show **Clock unavailable** after timed riders.
+
+All listed crossings are observed, including Neither, so changing scoring mode
+can reuse timings already received. FTS still needs both an observed start and
+finish; FAL needs only a finish. Gaps over 15 seconds, ambiguous geometry,
+backwards route progress or clock resets discard unfinished attempts. Non-loop
+attempts are also discarded on road/direction changes.
+
+Only riders in your own event subgroup/pen and visible to Sauce are included.
+Results are kept in memory per event while this window remains open; reopening
+starts a new observation session. Leaving/finishing an event retains its tables
+for review and stops further tracking until you join an event again. These are
+estimates, not official results or a complete event leaderboard.
+
+Lap-based events list every configured lap; distance-based events list crossings
+through their metadata finish distance. Timed events and events without usable
+finish/lap metadata list the first circuit only and show a warning. Routes with
+no listed timed segments produce an empty settings list. If Sauce cannot supply
+compatible geometry or segment data, the window reports the error rather than
+using fixed-distance targets. Refresh retries event/roster loading; reopen the
+window if Sauce cached a failed geometry load.
+
+### Teams
+
+The existing **DIRT Season 14** team lookup is retained: Zwift IDs are matched
+against the bundled lookup generated from `dirt_s14_roster.json`. This is not an
+event-specific roster service. Unknown IDs show **Not in roster** and multiple
+assignments show every team separated by `/`. After updating the source roster:
 
 ```powershell
 node tools\build_dirt_stage_roster.mjs
 ```
 
-Only riders in your own event subgroup/pen and visible to Sauce are included.
-Results stay in memory while this window is open; changing to the other stage
-retains the first stage's tables for review. Joining a different event on the
-same stage clears that stage's old results. Refresh retries event/roster loading
-without clearing results for the same event.
+## Original Segment Times window
 
-Road boundaries and approximate race distances are bundled from
-`zwift_routes/world_9.json` and the race-schedule catalog. Actual crossing times
-use interpolated `worldTime` at the native road boundaries, not the countdown
-distance. Race distance identifies the intended lap/crossing, including when
-the window opens late. Paddock/start changes and future route changes can shift
-the countdown. These remain nearby-rider estimates, not official results or a
-complete event leaderboard.
+The original window is unchanged. It starts empty and appends the rider, segment
+and estimated time when a nearby rider completes a segment from Sauce's course
+catalog. It must observe both boundaries; gaps over 15 seconds discard attempts.
+Non-loop attempts are also discarded on road/direction changes.
+
+For loop segments the same line starts and finishes the clock. A result requires
+session distance to advance by at least 80% and at most 200% of Sauce's declared
+loop length, so incomplete loops and missing distances are skipped.

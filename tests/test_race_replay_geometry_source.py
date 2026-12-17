@@ -343,6 +343,52 @@ def test_rolling_highlands_pen_does_not_anchor_to_opposite_direction_lap():
     )
 
 
+def test_on_time_pen_does_not_anchor_to_same_direction_later_pass():
+    deg_per_m = 1.0 / 111_320
+    leadin_distance = np.arange(300.0, 1001.0, 10.0)
+    north = np.arange(0.0, 3000.0, 10.0)
+    overlap = np.arange(0.0, 1101.0, 10.0)
+    route = CalibratedGameRoute(
+        route_name="Pen Overlap",
+        leadin_distance_m=1000.0,
+        lap_distance_m=4100.0,
+        leadin_distance=leadin_distance,
+        leadin_altitude=np.zeros(len(leadin_distance)),
+        leadin_latlng=np.column_stack([
+            np.zeros(len(leadin_distance)), leadin_distance * deg_per_m,
+        ]),
+        route_distance=np.concatenate([north, 3000.0 + overlap]),
+        route_altitude=np.zeros(len(north) + len(overlap)),
+        # The pen and lead-in road is re-ridden, same direction, after 3 km.
+        route_latlng=np.vstack([
+            np.column_stack([north * deg_per_m, np.full(len(north), 1000.0 * deg_per_m)]),
+            np.column_stack([np.zeros(len(overlap)), overlap * deg_per_m]),
+        ]),
+        horizontal_p95_m=3.0,
+    )
+    traveled_m = np.arange(0.0, 1500.0, 10.0)
+    gps = np.column_stack([
+        np.clip(traveled_m - 1000.0, 0.0, None) * deg_per_m,
+        np.minimum(traveled_m, 1000.0) * deg_per_m,
+    ])
+    rider = {
+        "activity_start_time": "2026-12-17T09:11:00Z",
+        "data": pd.DataFrame({
+            "distance_km": traveled_m / 1000.0,
+            "lat": gps[:, 0], "lng": gps[:, 1],
+            "speed_kmh": np.full(len(gps), 36.0),
+        }),
+    }
+
+    aligned, _ = align_riders_to_game_route(
+        [rider], route, race_start_time="2026-12-17T09:32:00Z",
+    )
+
+    np.testing.assert_allclose(
+        aligned[0]["data"]["distance_km"], traveled_m / 1000.0, atol=0.015,
+    )
+
+
 def test_on_time_starters_use_first_pass_of_overlapping_route():
     early_gps = np.column_stack([
         np.zeros(40), np.arange(40) * 0.0001,

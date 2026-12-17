@@ -1003,6 +1003,11 @@ def align_riders_to_game_route(
             # The pen approach can overlap a later pass of the main route.
             # Without lead-in checkpoints, trust the odometer until it ends.
             on_route &= raw_traveled_m >= route.leadin_distance_m
+        elif not is_late:
+            # Lead-in checkpoints omit the pen approach, which can overlap a
+            # same-direction later pass (e.g. Three Musketeers). Trust the
+            # odometer until the first recorded checkpoint.
+            on_route &= raw_traveled_m >= route.leadin_distance[0]
         on_route_indices = np.where(on_route & moving)[0]
 
         initial_offset = 0.0

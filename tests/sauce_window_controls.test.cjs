@@ -6,6 +6,18 @@ const test = require('node:test');
 
 const modsDir = path.join(__dirname, '..', 'mods');
 
+test('event scoring settings open in a separate child window', () => {
+    const html = fs.readFileSync(path.join(modsDir, 'sauce_mod_segment_times', 'event-segments.html'), 'utf8');
+    const link = html.match(/<a\b[^>]*\bclass="[^"]*\bopen-settings\b[^"]*"[^>]*>/)?.[0];
+    assert.ok(link, 'Missing settings link');
+    const target = link.match(/\btarget="([^"]+)"/)?.[1];
+    assert.ok(target && !['_self', '_parent', '_top'].includes(target.toLowerCase()),
+        'Settings must target a separate browsing context, not replace the overlay');
+    const href = link.match(/\bhref="([^"]+)"/)?.[1].replace(/&amp;/g, '&');
+    assert.ok(new URL(href, 'http://localhost/').searchParams.has('child-window'),
+        'Settings must retain Sauce child-window behavior');
+});
+
 test('all Sauce mod windows initialize native controls before mod-specific setup', async t => {
     const dependencies = Object.assign({}, ...await Promise.all([
         '../mods/sauce_mod_power_breakdown/bike-model.mjs',
