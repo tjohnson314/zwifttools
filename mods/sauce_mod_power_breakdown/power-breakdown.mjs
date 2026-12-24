@@ -1,6 +1,7 @@
 import * as Common from '/pages/src/common.mjs';
 import {MODEL} from './bike-model.mjs';
 import {createBikeResolver} from './bike-setup.mjs';
+import {EVENT_EQUIPMENT} from './event-equipment.mjs';
 import * as Surface from './surface.mjs';
 
 Common.enableSentry();
@@ -53,10 +54,9 @@ let setupKey;
 let lastSupertuck = false;
 let lastPowerup = null;
 let selfData;
-let supertuckContext;
+let eventContext;
 let contextRefreshing = false;
 let contextError;
-let cachedEvent;
 let equipmentRefreshing = false;
 let equipmentError;
 const resolveBike = createBikeResolver(MODEL);
@@ -97,9 +97,9 @@ export function main() {
     });
     Common.subscribe('athlete/self', onSelfUpdate);
     refreshEquipment();
-    refreshSupertuckContext();
+    refreshEventContext();
     const equipmentTimer = setInterval(refreshEquipment, 5000);
-    const contextTimer = setInterval(refreshSupertuckContext, 1000);
+    const contextTimer = setInterval(refreshEventContext, 1000);
     globalThis.addEventListener('pagehide', () => {
         clearInterval(equipmentTimer);
         clearInterval(contextTimer);
@@ -127,30 +127,46 @@ async function refreshEquipment() {
     }
 }
 
-async function refreshSupertuckContext() {
-    if (contextRefreshing) return;
+function currentSubgroupId(data) {
+    return (data?.eventSubgroupId ?? data?.state?.eventSubgroupId) || null;
+}
+
+function eventFrameHash(value) {
+    return value == null || value === '' || value === 0 || value === '0' ? undefined : value;
+}
+
+async function refreshEventContext() {
+    const eventId = currentSubgroupId(selfData);
+    if (contextRefreshing || (eventContext && eventContext.eventId === eventId)) return;
     contextRefreshing = true;
-    const eventId = selfData?.eventSubgroupId ?? null;
     try {
-        if (!cachedEvent || cachedEvent.id !== eventId) {
-            let groupWorkout = false;
-            if (eventId != null) {
-                const subgroup = await Common.rpc.getEventSubgroup(eventId);
-                if (subgroup?.eventId == null) throw new Error('Event rules unavailable');
-                const event = await Common.rpc.getEvent(subgroup.eventId);
-                if (!event?.eventType) throw new Error('Event type unavailable');
-                groupWorkout = event.eventType === 'GROUP_WORKOUT';
-            }
-            cachedEvent = {id: eventId, groupWorkout};
+        let context = {eventId};
+        if (eventId != null) {
+            const subgroup = await Common.rpc.getEventSubgroup(eventId);
+            if (subgroup?.eventId == null) throw new Error('Event rules unavailable');
+            const event = await Common.rpc.getEvent(subgroup.eventId);
+            if (!event?.eventType) throw new Error('Event type unavailable');
+            // Sauce's subgroup allTagsObject already merges event tags with pen overrides.
+            const tags = subgroup.allTagsObject ?? event.allTagsObject;
+            context = {
+                eventId,
+                groupWorkout: event.eventType === 'GROUP_WORKOUT',
+                frameHash: eventFrameHash(subgroup.bikeHash) ?? eventFrameHash(event.bikeHash),
+                frontHash: tags?.fwheel_override,
+                rearHash: tags?.rwheel_override,
+                upgradesDisabled: tags?.disable_bike_upgrade_physics === true,
+            };
         }
-        supertuckContext = {eventId, groupWorkout: cachedEvent.groupWorkout};
+        if (eventId !== currentSubgroupId(selfData)) return;
+        eventContext = context;
         contextError = null;
         els.supertuckStatus.textContent = '';
     } catch (error) {
-        supertuckContext = null;
+        if (eventId !== currentSubgroupId(selfData)) return;
+        eventContext = null;
         const message = String(error.message || error);
-        els.supertuckStatus.textContent = `Supertuck detection unavailable: ${message}`;
-        if (contextError !== message) console.error('Supertuck context lookup failed:', error);
+        els.supertuckStatus.textContent = `Event equipment and supertuck rules unavailable: ${message}`;
+        if (contextError !== message) console.error('Event context lookup failed:', error);
         contextError = message;
     } finally {
         contextRefreshing = false;
@@ -160,7 +176,7 @@ async function refreshSupertuckContext() {
 function isSupertucking(data, setup, context) {
     const state = data.state;
     if (!state || !context || context.eventId == null || context.groupWorkout ||
-        context.eventId !== (data.eventSubgroupId ?? null)) return false;
+        context.eventId !== currentSubgroupId(data)) return false;
     if (!Number.isFinite(state.speed) || state.speed < 58 ||
         !Number.isFinite(state.grade) || state.grade > -0.03 ||
         !Number.isFinite(state.power) || state.power >= 11 || state.draft !== 0) return false;
@@ -340,7 +356,36 @@ function applySurfaceEnable() {
 
 
 function getBikeSetup() {
-    return resolveBike(equipment, settings.upgradeLevel);
+    const eventId = currentSubgroupId(selfData);
+    if (eventId == null || eventId !== eventContext?.eventId) {
+        const setup = resolveBike(equipment, settings.upgradeLevel);
+        if (eventId != null) setup.label += '; event equipment unverified';
+        return setup;
+    }
+    const {frameHash, frontHash, rearHash, upgradesDisabled} = eventContext;
+    if (frameHash === undefined && frontHash === undefined && rearHash === undefined && !upgradesDisabled) {
+        return resolveBike(equipment, settings.upgradeLevel);
+    }
+    const effective = {...equipment};
+    for (const [part, kind, hash] of [
+        ['frame', 'bike', frameHash],
+        ['wheelFront', 'front wheel', frontHash],
+        ['wheelRear', 'rear wheel', rearHash],
+    ]) {
+        if (hash === undefined) continue;
+        const signature = String(hash);
+        const entry = Object.hasOwn(EVENT_EQUIPMENT[kind], signature) && EVENT_EQUIPMENT[kind][signature];
+        if (!entry) return {error: `Unknown event-assigned ${kind} (hash ${signature || '(empty)'})`};
+        const [name, imageName] = entry;
+        effective[part] = {name, imageName, signature};
+    }
+    const setup = resolveBike(effective, upgradesDisabled ? 0 : settings.upgradeLevel);
+    if (setup.error) return {...setup, error: `Event equipment: ${setup.error}`};
+    if (upgradesDisabled) setup.label = setup.label.replace('assumed L0', 'event disables upgrades (L0)');
+    if (frameHash !== undefined || frontHash !== undefined || rearHash !== undefined) {
+        setup.label += '; event-assigned equipment';
+    }
+    return setup;
 }
 
 
@@ -513,7 +558,7 @@ function onSelfUpdate(data) {
 
     // --- Power categories (W), signed so they sum to zero ---------------
     const riderToWheel = power * (1 - DRIVETRAIN_LOSS);
-    const supertuck = isSupertucking(data, setup, supertuckContext);
+    const supertuck = isSupertucking(data, setup, eventContext);
     const motion = {v, cosT, dAltDt: sm.dAltDt, dvDt: sm.dvDt, draftRaw, supertuck};
     const flow = computePowerFlow({cda, mass, crr}, motion);
     const baseline = computePowerFlow(

@@ -499,7 +499,7 @@ skipped. `-WhatIf` only previews the copy.
 | **Surface Telemetry** | `sauce_mod_surface_telemetry/` | Records your telemetry with manual surface type tagging (Tarmac, Cobbles, Brick, Wood, Dirt, Gravel) for CRR mapping. Exports CSV. |
 | **Team Race Score** | `sauce_mod_team_race/` | Live team race scoreboard — tracks two teams across categories with 3/2/1 point scoring, gap-to-rival, and power stats. |
 | **Race Telemetry** | `sauce_mod_telemetry/` | Records per-second telemetry for all nearby riders (power, HR, speed, cadence, location, draft). Exports rider telemetry + profiles as separate CSVs. |
-| **Power Breakdown** | `sauce_mod_power_breakdown/` | Live aero, rolling, gravity, acceleration, and draft power estimates using your actual Sauce 2.4 frame/wheels, bike upgrade stats, and road surfaces. |
+| **Power Breakdown** | `sauce_mod_power_breakdown/` | Live aero, rolling, gravity, acceleration, and draft power estimates using event-assigned equipment or your Sauce 2.4 frame/wheels, bike upgrade stats, and road surfaces. |
 | **Nearby Draft** | `sauce_mod_nearby_draft/` | Live road map with initials-centered draft donuts at actual rider positions: green effective draft, blue wasted watts, gray remaining maximum draft. Configurable radius (default 50 m) and closest-rider limit (0 = unlimited), with displayed/actual rider counts including you. Zoomable; negative segments are dashed and flagged rather than clipped. Uses each rider's actual Sauce 2.4 frame/wheels, Zwift weight/height, and automatic road surfaces. |
 | **Draft Walkthrough** | `sauce_mod_draft_walkthrough/` | Native-position plot and rider-by-rider reconstruction of your draft geometry, distance/angular factors, strongest-first weights, scaling, active van, and caps. Tracks an estimated draft leader and close-draft 1.1 branch. Freeze/resume a snapshot; inspect raw inputs, exclusions, and separate aero scenarios. |
 | **Equipment Peek** | `sauce_mod_equipment/` | Shows your frame, front wheel, rear wheel, and equipment signatures through the stock Sauce 2.4 equipment API. |
@@ -519,6 +519,13 @@ report it); Nearby Draft applies this assumption to all riders. Missing equipmen
 unmatched physics records, or unsupported mixed wheelsets show unavailable
 estimates instead of substituting a different bike. Nearby Draft keeps those
 riders on the map with neutral dashed rings and explains the issue in their details.
+
+Power Breakdown applies event-assigned frames and wheels, with pen assignments
+taking precedence and unassigned parts still coming from the rider profile.
+Events that disable bike upgrades use level-zero stats. While event rules are
+unavailable, profile estimates are marked unverified; unknown assigned gear
+does not fall back to profile gear. Separate event weight, CdA and Crr overrides
+are not modeled.
 
 Power Breakdown estimates [supertucking](https://zwiftinsider.com/supertuck/)
 at speeds of at least 58 km/h, grades of -3% or steeper, power below 11 W,
@@ -643,6 +650,12 @@ equipment resolver from `shared/sauce_bike_setup.mjs` into all three standalone 
 It uses the current bike database and local Zwift world WADs. If no WADs
 are available, existing road-surface bundles are preserved. Other map-based mods
 load road geometry directly from Sauce rather than bundling repository route data.
+
+Refresh Power Breakdown's bundled event equipment signatures and wheel asset IDs with:
+
+```powershell
+python tools\refresh_equipment_lookup.py --sauce-out mods\sauce_mod_power_breakdown\event-equipment.mjs
+```
 
 ## Data Sources
 

@@ -7,6 +7,7 @@ const test = require('node:test');
 async function harness(settings = {}) {
     const {MODEL} = await import('../mods/sauce_mod_power_breakdown/bike-model.mjs');
     const {createBikeResolver} = await import('../mods/sauce_mod_power_breakdown/bike-setup.mjs');
+    const {EVENT_EQUIPMENT} = await import('../mods/sauce_mod_power_breakdown/event-equipment.mjs');
     const source = (await fs.readFile(path.join(__dirname, '..', 'mods',
         'sauce_mod_power_breakdown', 'power-breakdown.mjs'), 'utf8'))
         .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
@@ -35,7 +36,7 @@ async function harness(settings = {}) {
         async getEvent() { return {eventType: 'RACE'}; },
     };
     const sandbox = vm.createContext({
-        MODEL, createBikeResolver, initialData: ride(),
+        MODEL, createBikeResolver, EVENT_EQUIPMENT, initialData: ride(),
         Surface: {preload() {}, lookupStyle() { return {style: 'NORMAL'}; }},
         Common: {enableSentry() {}, initInteractionListeners() {}, settingsStore: {
             setDefault() {}, get(key) {
@@ -55,7 +56,8 @@ async function harness(settings = {}) {
     return {
         sandbox, rpc, update, fields, timers, cleared, pagehide,
         detects: vm.runInContext('isSupertucking', sandbox),
-        refresh: vm.runInContext('refreshSupertuckContext', sandbox),
+        refresh: vm.runInContext('refreshEventContext', sandbox),
+        setup: () => vm.runInContext('getBikeSetup()', sandbox),
         values: () => ({...vm.runInContext('smVals', sandbox)}),
         draftLabel: () => vm.runInContext('rowEls.draft.label.textContent', sandbox),
         highlighted: () => Array.from(vm.runInContext(
@@ -135,6 +137,76 @@ test('equipment refresh failures and missing profiles are visible and recover on
     h.rpc.getAthlete = async () => ride().athlete;
     await h.timers.get(5000)();
     assert.equal(h.fields.querySelector('.equipment-status').textContent, '');
+});
+
+test('assigned frame and wheels drive race physics; leaving restores profile equipment', async () => {
+    const h = await harness();
+    const data = ride({speed: 36, power: 200, grade: 0});
+    h.update(data);
+    const profileAero = h.values().aero;
+    const race = {...data, eventSubgroupId: undefined, state: {...data.state, eventSubgroupId: 789}};
+    h.rpc.getEventSubgroup = async id => {
+        assert.equal(id, 789);
+        return {eventId: 456, bikeHash: 0, allTagsObject: {
+            fwheel_override: 567256284, rwheel_override: '2783190436', disable_bike_upgrade_physics: true,
+        }};
+    };
+    h.rpc.getEvent = async () => ({eventType: 'RACE', bikeHash: '3572756959'});
+    h.update(race);
+    assert.match(h.fields.querySelector('.bike-summary').textContent, /event equipment unverified/);
+    await h.refresh();
+    h.update({...race, athlete: undefined});
+    const setup = h.setup();
+    assert.equal(setup.key, 'Zwift_TT/dtswissarc1100aerott/0');
+    assert.equal(setup.bikeWeightKg, 10.372);
+    assert.equal(setup.wheelBias, -0.0165);
+    assert.match(h.fields.querySelector('.bike-summary').textContent, /event disables upgrades.*event-assigned equipment/);
+    const expectedAero = profileAero - 0.5 * 1.226 * 10 ** 3 *
+        (setup.frameBias + setup.wheelBias - (-0.0082 - 0.0121));
+    const expectedRolling = -0.004 * (75 + setup.bikeWeightKg) * 9.81 * 10;
+    assert.ok(Math.abs(h.values().aero - expectedAero) < 1e-8);
+    assert.ok(Math.abs(h.values().rolling - expectedRolling) < 1e-8);
+
+    h.update({...data, eventSubgroupId: 0});
+    assert.equal(h.values().aero, profileAero);
+    assert.match(h.fields.querySelector('.bike-summary').textContent, /Specialized Tarmac SL8.*assumed L5$/);
+});
+
+test('pen assignment wins, unassigned parts stay equipped, and unknown assignments are visible', async () => {
+    const h = await harness();
+    const data = {...ride(), eventSubgroupId: 789};
+    h.rpc.getEvent = async () => ({eventType: 'RACE', bikeHash: 3572756959});
+    h.rpc.getEventSubgroup = async () => ({eventId: 456, bikeHash: 385270250,
+        allTagsObject: {fwheel_override: 2015793973}});
+    h.update(data);
+    await h.refresh();
+    h.update(data);
+    assert.equal(h.setup().frame.name, 'Zwift Mountain');
+    assert.equal(h.setup().wheel.id, 'princetoncarbonworkswake6560red');
+    assert.equal(h.setup().bikeType, 'mtb');
+
+    h.rpc.getEventSubgroup = async () => ({eventId: 456, allTagsObject: {rwheel_override: 123}});
+    h.update({...data, eventSubgroupId: 790});
+    await h.refresh();
+    h.update({...data, eventSubgroupId: 790});
+    assert.match(h.fields.querySelector('.bike-summary').textContent, /Unknown event-assigned rear wheel \(hash 123\)/);
+    assert.equal(h.fields.querySelector('.mass-summary').textContent, 'Mass unavailable');
+});
+
+test('a late event equipment lookup cannot override the next ride', async () => {
+    const h = await harness();
+    const data = ride();
+    let finish;
+    h.rpc.getEvent = () => new Promise(resolve => { finish = resolve; });
+    h.update({...data, eventSubgroupId: 789});
+    const lookup = h.refresh();
+    await new Promise(resolve => setImmediate(resolve));
+    const freeRide = {...data, eventSubgroupId: 0};
+    h.update(freeRide);
+    finish({eventType: 'RACE', bikeHash: 3572756959});
+    await lookup;
+    h.update(freeRide);
+    assert.match(h.fields.querySelector('.bike-summary').textContent, /Specialized Tarmac SL8.*assumed L5$/);
 });
 
 test('TT/MTB frames, workout events, and free rides cannot supertuck', async () => {
