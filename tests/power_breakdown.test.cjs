@@ -139,7 +139,7 @@ test('equipment refresh failures and missing profiles are visible and recover on
     assert.equal(h.fields.querySelector('.equipment-status').textContent, '');
 });
 
-test('assigned frame and wheels drive race physics; leaving restores profile equipment', async () => {
+test('assigned Factor Hanzō and wheels drive race physics; leaving restores profile equipment', async () => {
     const h = await harness();
     const data = ride({speed: 36, power: 200, grade: 0});
     h.update(data);
@@ -151,16 +151,18 @@ test('assigned frame and wheels drive race physics; leaving restores profile equ
             fwheel_override: 567256284, rwheel_override: '2783190436', disable_bike_upgrade_physics: true,
         }};
     };
-    h.rpc.getEvent = async () => ({eventType: 'RACE', bikeHash: '3572756959'});
+    h.rpc.getEvent = async () => ({eventType: 'RACE', bikeHash: '3719018442'});
     h.update(race);
     assert.match(h.fields.querySelector('.bike-summary').textContent, /event equipment unverified/);
     await h.refresh();
     h.update({...race, athlete: undefined});
     const setup = h.setup();
-    assert.equal(setup.key, 'Zwift_TT/dtswissarc1100aerott/0');
-    assert.equal(setup.bikeWeightKg, 10.372);
+    assert.equal(setup.key, 'FactorHanzo2026/dtswissarc1100aerott/0');
+    assert.equal(setup.bikeWeightKg, 10.292);
+    assert.equal(setup.frameBias, -0.038);
     assert.equal(setup.wheelBias, -0.0165);
-    assert.match(h.fields.querySelector('.bike-summary').textContent, /event disables upgrades.*event-assigned equipment/);
+    assert.match(h.fields.querySelector('.bike-summary').textContent,
+        /Factor Hanzō.*event disables upgrades.*event-assigned equipment/);
     const expectedAero = profileAero - 0.5 * 1.226 * 10 ** 3 *
         (setup.frameBias + setup.wheelBias - (-0.0082 - 0.0121));
     const expectedRolling = -0.004 * (75 + setup.bikeWeightKg) * 9.81 * 10;
