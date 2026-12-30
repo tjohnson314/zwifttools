@@ -11,6 +11,16 @@ def db():
     return BikeDatabase()
 
 
+def _test_bike_database(tmp_path, monkeypatch, db, frames):
+    (tmp_path / "game_frames.json").write_text(json.dumps(frames))
+    (tmp_path / "game_wheels.json").write_text("[]")
+    (tmp_path / "game_upgrades.json").write_text(json.dumps({
+        "levelup_configs": db.upgrade_definitions,
+    }))
+    monkeypatch.setattr(BikeDatabase, "DATA_DIR", tmp_path)
+    return BikeDatabase()
+
+
 @pytest.mark.parametrize("component,allowed", [
     ({"weight_g": 0}, False),
     ({"weight_g": 1000, "weight_g_v2": 0}, False),
@@ -23,13 +33,7 @@ def test_allowed_bikes_filter_only_zero_effective_frame_component_weight(
     frame = {"folder": "Test", "make": "Test", "name": "Bike", "type": "STANDARD",
              "components": {"frame": component, "fork": {"weight_g": 0}},
              "frameset_weight_g_effective": 830, "frameset_cda_bias_effective": 0}
-    (tmp_path / "game_frames.json").write_text(json.dumps([frame]))
-    (tmp_path / "game_wheels.json").write_text("[]")
-    (tmp_path / "game_upgrades.json").write_text(json.dumps({
-        "levelup_configs": db.upgrade_definitions,
-    }))
-    monkeypatch.setattr(BikeDatabase, "DATA_DIR", tmp_path)
-    database = BikeDatabase()
+    database = _test_bike_database(tmp_path, monkeypatch, db, [frame])
 
     assert ("Test" in database.frames) == allowed
     assert (database.get_bike_stats("Test", None) is not None) == allowed
@@ -58,15 +62,23 @@ def test_extraction_reports_excluded_frames_without_discarding_raw_stats(capsys)
     )
 
 
-def test_frame_api_excludes_placeholder_but_keeps_zero_weight_forks(monkeypatch, db):
+def test_frame_api_excludes_placeholder_but_keeps_zero_weight_forks(monkeypatch, tmp_path, db):
     import app as app_module
 
-    monkeypatch.setattr(app_module, "get_db", lambda: db)
+    raw_frames = [
+        {"folder": folder, "type": "STANDARD",
+         "components": {"frame": {"weight_g": weight}, "fork": {"weight_g": 0}},
+         "frameset_weight_g_effective": weight, "frameset_cda_bias_effective": 0}
+        for folder, weight in (("Placeholder", 0), ("Ready", 1000))
+    ]
+    database = _test_bike_database(tmp_path, monkeypatch, db, raw_frames)
+    monkeypatch.setattr(app_module, "get_db", lambda: database)
+    monkeypatch.setattr(app_module, "get_bike_stats", database.get_bike_stats)
     client = app_module.app.test_client()
     frames = {frame["id"] for frame in client.get("/api/frames").get_json()}
-    assert "FactorONE2026" not in frames
-    assert {"CerveloP52026", "CubeAeriumC68X2026"} <= frames
-    assert client.get("/api/bike_stats?frame_id=FactorONE2026").status_code == 404
+    assert frames == {"Ready"}
+    assert client.get("/api/bike_stats?frame_id=Placeholder").status_code == 404
+    assert client.get("/api/bike_stats?frame_id=Ready").status_code == 200
 
 
 def test_bike_extraction_preserves_localized_variants_and_their_components(monkeypatch, capsys):
@@ -458,24 +470,31 @@ def test_planner_apis_reject_incompatible_wheels(monkeypatch, db, endpoint, fram
 
 
 @pytest.mark.parametrize("road_styles", [None, {6: {42: {"d": "DIRT", "s": []}}}])
-def test_sauce_data_builder_refreshes_both_mods(monkeypatch, tmp_path, db, road_styles):
+def test_sauce_data_builder_refreshes_mods(monkeypatch, tmp_path, db, road_styles):
     from tools import build_power_breakdown_data as builder
 
     assert {Path(mod_dir).name for mod_dir in builder.MOD_DIRS} == {
         "sauce_mod_power_breakdown", "sauce_mod_nearby_draft",
     }
     mod_dirs = [tmp_path / Path(mod_dir).name for mod_dir in builder.MOD_DIRS]
-    for mod_dir in mod_dirs:
+    model_mod_dirs = [tmp_path / Path(mod_dir).name for mod_dir in builder.MODEL_MOD_DIRS]
+    assert set(model_mod_dirs) == {*mod_dirs, tmp_path / "sauce_mod_draft_walkthrough"}
+    for mod_dir in model_mod_dirs:
         mod_dir.mkdir()
+    for mod_dir in mod_dirs:
         (mod_dir / "road-styles.mjs").write_text("existing road data\n", encoding="utf-8")
     monkeypatch.setattr(builder, "MOD_DIRS", mod_dirs)
+    monkeypatch.setattr(builder, "MODEL_MOD_DIRS", model_mod_dirs)
     monkeypatch.setattr(builder, "get_bike_database", lambda: db)
     monkeypatch.setattr(builder, "build_road_styles", lambda style_map: road_styles)
 
     builder.main()
 
-    models = [(mod_dir / "bike-model.mjs").read_text(encoding="utf-8") for mod_dir in mod_dirs]
-    assert models[0] == models[1]
+    models = [(mod_dir / "bike-model.mjs").read_text(encoding="utf-8") for mod_dir in model_mod_dirs]
+    assert len(set(models)) == 1
+    bike_setup = (Path(builder.ROOT) / "shared" / "sauce_bike_setup.mjs").read_bytes()
+    assert all((mod_dir / "bike-setup.mjs").read_bytes() == bike_setup for mod_dir in model_mod_dirs)
+    assert not (tmp_path / "sauce_mod_draft_walkthrough" / "road-styles.mjs").exists()
     model = json.loads(models[0].split("export const MODEL = ", 1)[1].removesuffix(";\n"))
     assert model["frames"] == builder.build_frames(db)
     assert model["wheels"] == builder.build_wheels(db)

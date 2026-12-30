@@ -519,7 +519,9 @@ The incomplete or unverified cases are kept separate:
    and gradient; the detail still says more information is coming on
    October 27, 2025. Its raw native passages measure 11.89-11.92 m, median
    11.90 m, with a declared 9.9898148 m. These surprisingly short values are
-   preserved, not treated as independently verified replacement figures.
+   preserved in the audit, not treated as independently verified replacement
+   figures. Its reverse arch direction is disabled in `entities.xml`, so route
+   extraction no longer exports it as a segment.
 - **Mostly Ventoux:** no matching complete cached native passage was found.
    The article describes a hidden start at marker #2, distinct from the full
    Ventoux KOM start, and the same summit finish. The live France timing-arch
@@ -604,6 +606,14 @@ used to reject or resize an otherwise complete passage. Derived
 Original native entries are preserved separately in `native_segments`.
 The existing named leaderboard-definition filter is retained; the dev
 inspector still exposes unnamed or incomplete timing entities as raw data.
+
+Directions disabled on the arch entity (`m_bEnableForward="0"` or
+`m_bEnableBackward="0"`) are not segment definitions. The 2026-12 audit found
+no disabled direction among any route's `native_segments`; skipping them
+removed Brooklyn Bridge KOM Reverse (Fuhgeddaboudit, Spinfinity Ultra, The
+Greenway), The Hill KOM Reverse, and both London `TowerBridge_EventArch`
+directions. Arch crossings in `arches.json` still report disabled directions
+with `enabled: false`.
 
 #### Near-Coincident Lap Arches
 

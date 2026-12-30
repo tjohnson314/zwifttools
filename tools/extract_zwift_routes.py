@@ -521,6 +521,8 @@ def parse_segment_definitions(data: bytes) -> list[dict]:
                     or attributes.get("m_telemetryArchType") == "4"
                     or "laparch" in attributes.get("m_archGdePath", "").casefold())
         for direction in ("F", "R"):
+            if attributes.get("m_bEnableForward" if direction == "F" else "m_bEnableBackward") == "0":
+                continue
             try:
                 start_time = float(attributes[f"m_startLineSplineTime{direction}"])
                 segment_hash = int(attributes[f"m_overrideNetworkHash{direction}"])

@@ -278,6 +278,17 @@ def test_nearby_timing_fields_require_source_lap_classification(attributes, expe
     assert definition["distance_m"] == pytest.approx(9.99)
 
 
+def test_disabled_timing_arch_directions_are_not_segments():
+    source = b'''<ent type="ENTITY_TYPE_TIMINGARCH" m_roadTime="0.5" m_ArchFriendlyName="Bridge KOM"
+        m_startLineSplineTimeF="0.4" m_overrideNetworkHashF="7" m_ArchSegmentDistanceF="2"
+        m_startLineSplineTimeR="0.6" m_overrideNetworkHashR="8" m_ArchSegmentDistanceR="0.005"
+        m_bEnableForward="1" m_bEnableBackward="0" />'''
+
+    definitions = extract_zwift_routes.parse_segment_definitions(source)
+
+    assert [(item["hash"], item["direction"]) for item in definitions] == [(7, "F")]
+
+
 def test_lap_traversal_does_not_bridge_a_different_road():
     checkpoints = ''.join(
         f'<entry road="{road}" time="{time}" dir="1" x="{index * 10000}" y="0" z="0" />'
